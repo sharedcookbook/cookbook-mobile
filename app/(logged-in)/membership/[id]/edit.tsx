@@ -57,9 +57,12 @@ export default function MembershipEditScreen() {
     void loadForCookbook(cookbookId)
   }, [cookbookId, loadForCookbook, loadedCookbookId])
 
-  useEffect(() => {
-    if (membership) setSelectedTier(membership.tier)
-  }, [membership])
+  const membershipTier = membership?.tier
+  const [appliedTier, setAppliedTier] = useState(membershipTier)
+  if (membership && appliedTier !== membership.tier) {
+    setAppliedTier(membership.tier)
+    setSelectedTier(membership.tier)
+  }
 
   const isDirty =
     selectedTier !== null && membership !== undefined && selectedTier !== membership.tier

@@ -18,7 +18,7 @@ import {
 } from "@/utils/recipeImportUrl"
 import { useHeader } from "@/utils/useHeader"
 import { router } from "expo-router"
-import React, { useCallback, useEffect, useMemo, useState } from "react"
+import React, { useCallback, useMemo, useState } from "react"
 import { View, type TextStyle, type ViewStyle } from "react-native"
 
 const isValidUrl = (input: string) => {
@@ -50,11 +50,6 @@ export default function RecipeUrlScreen() {
     () => (isSubmitted ? getValidationError(url) : ""),
     [isSubmitted, url, getValidationError],
   )
-
-  useEffect(() => {
-    setUrl("")
-    setIsSubmitted(false)
-  }, [])
 
   const handleNext = useCallback(() => {
     run(async () => {

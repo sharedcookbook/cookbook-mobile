@@ -30,32 +30,30 @@ export interface GuideTarget {
   height: number
 }
 
-export function useGuideAnchor(active: boolean): {
-  ref: RefObject<View | null>
+export function useGuideAnchor(
+  active: boolean,
+  ref: RefObject<View | null>,
+): {
   target: GuideTarget | null
   onLayout: () => void
 } {
-  const ref = useRef<View>(null)
-  const [target, setTarget] = useState<GuideTarget | null>(null)
+  const [measured, setMeasured] = useState<GuideTarget | null>(null)
   const measure = useCallback(() => {
     const node = ref.current
     if (!node) return
     node.measureInWindow((x, y, width, height) => {
       if (width <= 0 || height <= 0) return
-      setTarget({ x, y, width, height })
+      setMeasured({ x, y, width, height })
     })
-  }, [])
+  }, [ref])
 
   useEffect(() => {
-    if (!active) {
-      setTarget(null)
-      return
-    }
+    if (!active) return
     const frame = requestAnimationFrame(measure)
     return () => cancelAnimationFrame(frame)
   }, [active, measure])
 
-  return { ref, target, onLayout: measure }
+  return { target: active ? measured : null, onLayout: measure }
 }
 
 export function GettingStartedGuide({

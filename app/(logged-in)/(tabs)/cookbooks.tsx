@@ -33,7 +33,7 @@ import { storage } from "@/utils/storage"
 import { useBottomTabBarHeight } from "expo-router/js-tabs"
 import { useIsFocused } from "expo-router/react-navigation"
 import { useRouter } from "expo-router"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMMKVBoolean } from "react-native-mmkv"
 import { ActivityIndicator, FlatList, ImageStyle, Platform, View, ViewStyle } from "react-native"
 import { useTranslation } from "react-i18next"
@@ -92,6 +92,8 @@ export default function CookbooksScreen(_props: void) {
     if (hasCookbook && !seenCookbook) setSeenCookbook(true)
   }, [hasCookbook, seenCookbook, setSeenCookbook])
 
+  const fabRef = useRef<View>(null)
+  const firstCookbookRef = useRef<View>(null)
   const {
     showFabGuide,
     showChooseGuide,
@@ -99,7 +101,7 @@ export default function CookbooksScreen(_props: void) {
     firstCookbookAnchor,
     chooseMessageTx,
     leaveTour,
-  } = useCookbooksTabTour()
+  } = useCookbooksTabTour(fabRef, firstCookbookRef)
 
   const cookbooksForList = useMemo(() => getCookbooksForList(cookbooks), [cookbooks])
   const [leavingGettingStarted, setLeavingGettingStarted] = useState(false)
@@ -121,7 +123,7 @@ export default function CookbooksScreen(_props: void) {
     setDismissedGettingStarted(true)
     setDevPreview(false)
     setLeavingGettingStarted(false)
-  }, [setDevPreview, setDismissedGettingStarted])
+  }, [setDevPreview, setDismissedGettingStarted, setLeavingGettingStarted])
 
   const openCreateCookbook = useCallback(() => {
     router.push("/(logged-in)/cookbook/add")
@@ -145,17 +147,13 @@ export default function CookbooksScreen(_props: void) {
   const renderItem = useCallback(
     ({ item, index }: { item: CookbookItem; index: number }) =>
       index === 0 ? (
-        <View
-          ref={firstCookbookAnchor.ref}
-          onLayout={firstCookbookAnchor.onLayout}
-          collapsable={false}
-        >
+        <View ref={firstCookbookRef} onLayout={firstCookbookAnchor.onLayout} collapsable={false}>
           <CookbookCard cookbook={item} isDark={isDark} />
         </View>
       ) : (
         <CookbookCard cookbook={item} isDark={isDark} />
       ),
-    [firstCookbookAnchor.onLayout, firstCookbookAnchor.ref, isDark],
+    [firstCookbookAnchor.onLayout, isDark],
   )
 
   // iOS: the floating tab bar overlays content, so clear it. Android: the bar reserves its own space.
@@ -231,7 +229,7 @@ export default function CookbooksScreen(_props: void) {
         accessibilityLabel={t("cookbooksScreen:newCookbookA11y")}
         bottomOffset={fabBottom}
         ignoreBottomInset
-        anchorRef={fabAnchor.ref}
+        anchorRef={fabRef}
         onAnchorLayout={fabAnchor.onLayout}
       />
       {showFabGuide ? (

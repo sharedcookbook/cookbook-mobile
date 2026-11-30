@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/context"
-import { useEffect, useRef } from "react"
+import { useEffect, useState } from "react"
 import { Animated, StyleProp, View, ViewStyle } from "react-native"
 import { $styles } from "../../theme"
 import { $inputOuterBase, BaseToggleInputProps, Toggle, ToggleProps } from "./Toggle"
@@ -35,15 +35,15 @@ function RadioInput(props: RadioInputProps) {
     theme: { colors },
   } = useAppTheme()
 
-  const opacity = useRef(new Animated.Value(0))
+  const [opacity] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
-    Animated.timing(opacity.current, {
+    Animated.timing(opacity, {
       toValue: on ? 1 : 0,
       duration: 300,
       useNativeDriver: true,
     }).start()
-  }, [on])
+  }, [on, opacity])
 
   const offBackgroundColor =
     (disabled && colors.border) ||
@@ -79,7 +79,7 @@ function RadioInput(props: RadioInputProps) {
           $styles.toggleInner,
           { backgroundColor: onBackgroundColor },
           $innerStyleOverride,
-          { opacity: opacity.current },
+          { opacity },
         ]}
       >
         <View

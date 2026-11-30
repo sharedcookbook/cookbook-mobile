@@ -48,21 +48,23 @@ function RollingNumber({ value }: { value: number }) {
   const [lineHeight, setLineHeight] = useState(0)
   const offset = useSharedValue(0)
 
+  if (lineHeight <= 0 && from !== value) {
+    setFrom(value)
+  }
+
   useLayoutEffect(() => {
-    if (from === value) return
-    if (lineHeight <= 0) {
-      setFrom(value)
-      return
-    }
-    offset.value = 0
-    offset.value = withDelay(
-      MADE_COUNT_TICK_DELAY_MS,
-      withTiming(
-        -lineHeight,
-        { duration: MADE_COUNT_TICK_MS, easing: Easing.out(Easing.cubic) },
-        (finished) => {
-          if (finished) runOnJS(setFrom)(value)
-        },
+    if (from === value || lineHeight <= 0) return
+    offset.set(0)
+    offset.set(
+      withDelay(
+        MADE_COUNT_TICK_DELAY_MS,
+        withTiming(
+          -lineHeight,
+          { duration: MADE_COUNT_TICK_MS, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            if (finished) runOnJS(setFrom)(value)
+          },
+        ),
       ),
     )
     return () => {

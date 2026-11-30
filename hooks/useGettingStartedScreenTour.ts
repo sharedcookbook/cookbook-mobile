@@ -12,15 +12,21 @@ import {
   useGettingStartedTour,
 } from "@/utils/gettingStartedTour"
 import { useFocusEffect, useIsFocused } from "expo-router/react-navigation"
-import { useCallback } from "react"
+import { useCallback, type RefObject } from "react"
+import type { View } from "react-native"
 
-export function useCookbookDetailTour(canContribute: boolean, canInvite: boolean) {
+export function useCookbookDetailTour(
+  canContribute: boolean,
+  canInvite: boolean,
+  fabRef: RefObject<View | null>,
+  menuRef: RefObject<View | null>,
+) {
   const isFocused = useIsFocused()
   const tour = useGettingStartedTour()
   const showFabGuide = isFocused && tour?.step === "recipe" && tour.phase === "fab"
   const showMenuGuide = isFocused && tour?.step === "invite" && tour.phase === "menu"
-  const fabAnchor = useGuideAnchor(showFabGuide && canContribute)
-  const menuAnchor = useGuideAnchor(showMenuGuide && canInvite)
+  const fabAnchor = useGuideAnchor(showFabGuide && canContribute, fabRef)
+  const menuAnchor = useGuideAnchor(showMenuGuide && canInvite, menuRef)
 
   useFocusEffect(
     useCallback(() => {
@@ -39,10 +45,10 @@ export function useCookbookDetailTour(canContribute: boolean, canInvite: boolean
   }
 }
 
-export function useRecipeOptionsTour() {
+export function useRecipeOptionsTour(manualRef: RefObject<View | null>) {
   const tour = useGettingStartedTour()
   const active = tour?.step === "recipe" && tour.phase === "options"
-  const manualAnchor = useGuideAnchor(active)
+  const manualAnchor = useGuideAnchor(active, manualRef)
 
   useFocusEffect(
     useCallback(() => {
@@ -70,13 +76,16 @@ export function useAddRecipeTour() {
   return { active, complete, dismiss: endGettingStartedTour, markDone }
 }
 
-export function useCookbooksTabTour() {
+export function useCookbooksTabTour(
+  fabRef: RefObject<View | null>,
+  firstCookbookRef: RefObject<View | null>,
+) {
   const isFocused = useIsFocused()
   const tour = useGettingStartedTour()
   const showFabGuide = isFocused && tour?.step === "cookbook" && tour.phase === "fab"
   const showChooseGuide = isFocused && tour?.phase === "choose"
-  const fabAnchor = useGuideAnchor(showFabGuide)
-  const firstCookbookAnchor = useGuideAnchor(showChooseGuide)
+  const fabAnchor = useGuideAnchor(showFabGuide, fabRef)
+  const firstCookbookAnchor = useGuideAnchor(showChooseGuide, firstCookbookRef)
   const chooseMessageTx: TxKeyPath =
     tour?.step === "invite"
       ? "gettingStarted:guideInviteChoose"

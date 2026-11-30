@@ -72,20 +72,20 @@ export function Popover(props: PopoverProps) {
 
   useEffect(() => {
     if (visible) {
-      overlayOpacity.value = 0
-      popoverOpacity.value = 0
-      popoverTranslateY.value = -8
-      overlayOpacity.value = withTiming(1, { duration: 150 })
-      popoverOpacity.value = withTiming(1, { duration: 150 })
-      popoverTranslateY.value = withTiming(0, { duration: 150 })
+      overlayOpacity.set(0)
+      popoverOpacity.set(0)
+      popoverTranslateY.set(-8)
+      overlayOpacity.set(withTiming(1, { duration: 150 }))
+      popoverOpacity.set(withTiming(1, { duration: 150 }))
+      popoverTranslateY.set(withTiming(0, { duration: 150 }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- SharedValues are stable refs
   }, [visible])
 
   const handleDismiss = () => {
-    overlayOpacity.value = withTiming(0, { duration: 120 })
-    popoverOpacity.value = withTiming(0, { duration: 120 })
-    popoverTranslateY.value = withTiming(-8, { duration: 120 })
+    overlayOpacity.set(withTiming(0, { duration: 120 }))
+    popoverOpacity.set(withTiming(0, { duration: 120 }))
+    popoverTranslateY.set(withTiming(-8, { duration: 120 }))
     setTimeout(onDismiss, 120)
   }
 

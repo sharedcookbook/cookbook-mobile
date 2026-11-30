@@ -58,7 +58,7 @@ export default function InvitationTokenScreen() {
       return getCookbookImage(invitation.cookbookId)
     }
     return null
-  }, [invitation?.cookbookImage, invitation?.cookbookId])
+  }, [invitation])
 
   const handleAccept = useCallback(() => {
     run(async () => {

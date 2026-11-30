@@ -55,7 +55,9 @@ export function GettingStartedCard({
   const [closing, setClosing] = useState(false)
   const isExiting = exiting || closing
   const onDismissRef = useRef(onDismiss)
-  onDismissRef.current = onDismiss
+  useEffect(() => {
+    onDismissRef.current = onDismiss
+  }, [onDismiss])
   const startedExit = useRef(false)
   const didMountExpanded = useRef(false)
   const collapsing = useSharedValue(0)
@@ -95,10 +97,10 @@ export function GettingStartedCard({
   useEffect(() => {
     if (!didMountExpanded.current) {
       didMountExpanded.current = true
-      expandedProgress.value = expanded ? 1 : 0
+      expandedProgress.set(expanded ? 1 : 0)
       return
     }
-    expandedProgress.value = withTiming(expanded ? 1 : 0, { duration: TOGGLE_MS })
+    expandedProgress.set(withTiming(expanded ? 1 : 0, { duration: TOGGLE_MS }))
   }, [expanded, expandedProgress])
 
   useEffect(() => {
@@ -106,12 +108,14 @@ export function GettingStartedCard({
     startedExit.current = true
     const finish = () => onDismissRef.current()
     if (height.value > 0) {
-      collapsing.value = 1
-      height.value = withTiming(0, { duration: timing.quick })
+      collapsing.set(1)
+      height.set(withTiming(0, { duration: timing.quick }))
     }
-    opacity.value = withTiming(0, { duration: timing.quick }, (finished) => {
-      if (finished) runOnJS(finish)()
-    })
+    opacity.set(
+      withTiming(0, { duration: timing.quick }, (finished) => {
+        if (finished) runOnJS(finish)()
+      }),
+    )
   }, [collapsing, height, isExiting, opacity])
 
   const toggleExpanded = () => {
@@ -121,14 +125,14 @@ export function GettingStartedCard({
 
   const onLayout = (event: LayoutChangeEvent) => {
     if (startedExit.current) return
-    height.value = event.nativeEvent.layout.height
+    height.set(event.nativeEvent.layout.height)
   }
 
   const onBodyLayout = (event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.height
     // Keep the full content height. A clipped layout pass reports a smaller value and would
     // leave nothing to expand back open.
-    if (next > bodyHeight.value + 1) bodyHeight.value = next
+    if (next > bodyHeight.value + 1) bodyHeight.set(next)
   }
 
   return (

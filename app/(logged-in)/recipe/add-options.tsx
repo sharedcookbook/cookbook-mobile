@@ -18,7 +18,7 @@ import { useRecipeOptionsTour } from "@/hooks/useGettingStartedScreenTour"
 import { useHeader } from "@/utils/useHeader"
 import { useFocusEffect } from "expo-router/react-navigation"
 import { router } from "expo-router"
-import { useCallback, useEffect, useMemo, type RefObject } from "react"
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react"
 import {
   BackHandler,
   Image,
@@ -51,7 +51,8 @@ export default function AddRecipeOptionsScreen() {
   const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
   const weeklyImportWeekStart = useUiStore((s) => s.weeklyImportWeekStart)
   const isPro = useSubscriptionStore((s) => s.isPro)
-  const { active: showOptionsGuide, manualAnchor, leaveTour } = useRecipeOptionsTour()
+  const manualRef = useRef<View>(null)
+  const { active: showOptionsGuide, manualAnchor, leaveTour } = useRecipeOptionsTour(manualRef)
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -176,7 +177,7 @@ export default function AddRecipeOptionsScreen() {
             isPremium={option.isPremium && !isPro}
             showDraftBadge={option.showDraftBadge}
             isDisabled={option.isPremium && isAtLimit}
-            anchorRef={option.tourAnchor ? manualAnchor.ref : undefined}
+            anchorRef={option.tourAnchor ? manualRef : undefined}
             onAnchorLayout={option.tourAnchor ? manualAnchor.onLayout : undefined}
             onPress={() => {
               if (option.isPremium) {

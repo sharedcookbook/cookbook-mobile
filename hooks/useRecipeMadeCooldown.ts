@@ -6,24 +6,29 @@ import {
 import { useCallback, useEffect, useState } from "react"
 
 export function useRecipeMadeCooldown(recipeId: string) {
-  const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null)
+  const [storedEndsAt, setStoredEndsAt] = useState<number | null>(null)
+  const cooldownEndsAt = recipeId ? storedEndsAt : null
 
   const refresh = useCallback(async () => {
-    if (!recipeId) {
-      setCooldownEndsAt(null)
-      return
-    }
-    setCooldownEndsAt(await getRecipeMadeCooldownEndsAt(recipeId))
+    if (!recipeId) return
+    setStoredEndsAt(await getRecipeMadeCooldownEndsAt(recipeId))
   }, [recipeId])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    if (!recipeId) return
+    let cancelled = false
+    void getRecipeMadeCooldownEndsAt(recipeId).then((endsAt) => {
+      if (!cancelled) setStoredEndsAt(endsAt)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [recipeId])
 
   const recordCooldown = useCallback(async () => {
     if (!recipeId) return
     const endsAt = await setRecipeMadeCooldown(recipeId)
-    setCooldownEndsAt(endsAt)
+    setStoredEndsAt(endsAt)
   }, [recipeId])
 
   return {

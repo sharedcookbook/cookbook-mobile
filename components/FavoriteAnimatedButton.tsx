@@ -60,7 +60,7 @@ export function FavoriteAnimatedButton(props: FavoriteAnimatedButtonProps) {
 
   const handlePress = useCallback(() => {
     onPress()
-    liked.value = withSpring(liked.value ? 0 : 1)
+    liked.set(withSpring(liked.get() ? 0 : 1))
   }, [onPress, liked])
 
   const ButtonLeftAccessory: ComponentType<ButtonAccessoryProps> = useMemo(

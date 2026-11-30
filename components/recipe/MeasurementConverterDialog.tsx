@@ -76,29 +76,27 @@ export function MeasurementConverterDialog({
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
-  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0)
+  const keyboardHeight = visible ? keyboardOverlap : 0
   const [family, setFamily] = useState<MeasurementFamily>("volume")
   const [amountText, setAmountText] = useState("")
   const [fromUnit, setFromUnit] = useState<MeasurementUnit>("tbsp")
   const [toUnit, setToUnit] = useState<MeasurementUnit>("cup")
 
   useEffect(() => {
-    if (!visible) {
-      setKeyboardHeight(0)
-      return
-    }
+    if (!visible) return
 
     const onFrame = (event: KeyboardEvent) => {
       const overlap =
         Platform.OS === "ios"
           ? windowHeight - event.endCoordinates.screenY
           : event.endCoordinates.height
-      setKeyboardHeight(Math.max(0, overlap))
+      setKeyboardOverlap(Math.max(0, overlap))
     }
     const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow"
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide"
     const showSub = Keyboard.addListener(showEvent, onFrame)
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0))
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOverlap(0))
     return () => {
       showSub.remove()
       hideSub.remove()

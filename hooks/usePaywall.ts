@@ -84,7 +84,10 @@ export function usePaywall() {
   }, [t, resolveAppUserId])
 
   useEffect(() => {
-    loadOfferings()
+    const timer = setTimeout(() => {
+      void loadOfferings()
+    }, 0)
+    return () => clearTimeout(timer)
   }, [loadOfferings])
 
   const handleSubscribe = useCallback(async () => {

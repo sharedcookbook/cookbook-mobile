@@ -50,9 +50,13 @@ export default function Cookbook() {
 
   useEffect(() => {
     if (!id) return
-
-    setIsLoading(true)
-    void loadForCookbook(id).finally(() => setIsLoading(false))
+    let active = true
+    void loadForCookbook(id).finally(() => {
+      if (active) setIsLoading(false)
+    })
+    return () => {
+      active = false
+    }
   }, [id, loadForCookbook])
 
   const handleNextPage = async () => {

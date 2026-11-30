@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Animated, Image, ImageStyle, Platform, StyleProp, View, ViewStyle } from "react-native"
 
 import { iconRegistry } from "@/components/Icon"
@@ -56,24 +56,24 @@ function SwitchInput(props: SwitchInputProps) {
     themed,
   } = useAppTheme()
 
-  const animate = useRef(new Animated.Value(on ? 1 : 0)) // Initial value is set based on isActive
-  const opacity = useRef(new Animated.Value(0))
+  const [animate] = useState(() => new Animated.Value(on ? 1 : 0))
+  const [opacity] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
-    Animated.timing(animate.current, {
-      toValue: on ? 1 : 0,
-      duration: 300,
-      useNativeDriver: true, // Enable native driver for smoother animations
-    }).start()
-  }, [on])
-
-  useEffect(() => {
-    Animated.timing(opacity.current, {
+    Animated.timing(animate, {
       toValue: on ? 1 : 0,
       duration: 300,
       useNativeDriver: true,
     }).start()
-  }, [on])
+  }, [animate, on])
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: on ? 1 : 0,
+      duration: 300,
+      useNativeDriver: true,
+    }).start()
+  }, [on, opacity])
 
   const knobSizeFallback = 2
 
@@ -135,7 +135,7 @@ function SwitchInput(props: SwitchInputProps) {
         : [offsetLeft, +(knobWidth || 0) + offsetRight]
       : [rtlAdjustment * offsetLeft, rtlAdjustment * (+(knobWidth || 0) + offsetRight)]
 
-  const $animatedSwitchKnob = animate.current.interpolate({
+  const $animatedSwitchKnob = animate.interpolate({
     inputRange: [0, 1],
     outputRange,
   })
@@ -147,7 +147,7 @@ function SwitchInput(props: SwitchInputProps) {
           $themedSwitchInner,
           { backgroundColor: onBackgroundColor },
           $innerStyleOverride,
-          { opacity: opacity.current },
+          { opacity },
         ]}
       />
 

@@ -79,16 +79,16 @@ export function LoadingScreen(props: LoadingScreenProps) {
     return () => clearTimeout(timer)
   }, [step, isTakingAWhile])
 
+  if (reduceMotion && displayedText !== targetText) {
+    setDisplayedText(targetText)
+  }
+
   useEffect(() => {
-    if (targetText === displayedText) return
-    if (reduceMotion) {
-      setDisplayedText(targetText)
-      return
-    }
-    textOpacity.value = withTiming(0, { duration: MESSAGE_FADE_MS })
+    if (targetText === displayedText || reduceMotion) return
+    textOpacity.set(withTiming(0, { duration: MESSAGE_FADE_MS }))
     const timer = setTimeout(() => {
       setDisplayedText(targetText)
-      textOpacity.value = withTiming(1, { duration: MESSAGE_FADE_MS })
+      textOpacity.set(withTiming(1, { duration: MESSAGE_FADE_MS }))
     }, MESSAGE_FADE_MS)
     return () => clearTimeout(timer)
   }, [targetText, displayedText, reduceMotion, textOpacity])

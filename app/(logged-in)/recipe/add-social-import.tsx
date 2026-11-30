@@ -10,7 +10,7 @@ import { recipeUrlIsLongFormYouTube } from "@/utils/recipeImportUrl"
 import { spacing } from "@/theme"
 import { useHeader } from "@/utils/useHeader"
 import { router, useLocalSearchParams } from "expo-router"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ViewStyle } from "react-native"
 
@@ -66,11 +66,6 @@ export default function AddSocialImportScreen() {
     () => (isSubmitted ? getValidationError(url) : ""),
     [isSubmitted, url, getValidationError],
   )
-
-  useEffect(() => {
-    setUrl("")
-    setIsSubmitted(false)
-  }, [])
 
   const handleNext = useCallback(() => {
     run(async () => {

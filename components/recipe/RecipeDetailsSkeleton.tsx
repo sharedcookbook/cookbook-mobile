@@ -42,7 +42,7 @@ export function RecipeDetailsSkeleton({ title, hasImages, onBack }: RecipeDetail
   }))
 
   useEffect(() => {
-    opacity.value = withRepeat(withTiming(1, { duration: 900 }), -1, true)
+    opacity.set(withRepeat(withTiming(1, { duration: 900 }), -1, true))
     return () => {
       cancelAnimation(opacity)
     }

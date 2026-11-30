@@ -40,7 +40,8 @@ export default function AddInvitationLinkScreen() {
   const { theme } = useAppTheme()
   const tour = useGettingStartedTour()
   const showGuide = tour?.step === "invite" && tour.phase === "screen"
-  const linkAnchor = useGuideAnchor(showGuide)
+  const linkRef = useRef<View>(null)
+  const linkAnchor = useGuideAnchor(showGuide, linkRef)
 
   const [isMinting, setIsMinting] = useState(false)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
@@ -132,7 +133,7 @@ export default function AddInvitationLinkScreen() {
           style={$themedIntro}
         />
 
-        <GuideAnchor anchorRef={linkAnchor.ref} onAnchorLayout={linkAnchor.onLayout}>
+        <GuideAnchor anchorRef={linkRef} onAnchorLayout={linkAnchor.onLayout}>
           <SectionCard>
             <View style={$themedLinkHeader}>
               <Text tx="invitationAddLinkScreen:inviteLinkLabel" preset="formLabel" />

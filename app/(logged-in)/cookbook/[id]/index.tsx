@@ -260,9 +260,13 @@ export default function CookbookScreen() {
     [canInvite, isAuthor, handlePressEdit, handlePressLeave, openSendInvite],
   )
 
+  const fabRef = useRef<View>(null)
+  const menuRef = useRef<View>(null)
   const { showFabGuide, showMenuGuide, fabAnchor, menuAnchor, leaveTour } = useCookbookDetailTour(
     canContribute,
     canInvite,
+    fabRef,
+    menuRef,
   )
 
   // Stale-while-revalidate: keep list when revisiting same cookbook; refresh in background.
@@ -289,7 +293,7 @@ export default function CookbookScreen() {
       onRightPress: selected ? () => handlePressMore() : undefined,
       RightActionComponent: showMenuGuide ? (
         <View
-          ref={menuAnchor.ref}
+          ref={menuRef}
           onLayout={menuAnchor.onLayout}
           collapsable={false}
           style={$headerActionGuide}
@@ -446,7 +450,7 @@ export default function CookbookScreen() {
         <FloatingActionButton
           onPress={openAddRecipeOptions}
           accessibilityLabel={t("cookbookDetailScreen:addRecipe")}
-          anchorRef={fabAnchor.ref}
+          anchorRef={fabRef}
           onAnchorLayout={fabAnchor.onLayout}
         />
       ) : null}

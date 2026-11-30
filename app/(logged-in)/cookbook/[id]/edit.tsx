@@ -63,13 +63,14 @@ export default function EditCookbookScreen() {
     },
   })
 
-  useEffect(() => {
-    if (selected) {
-      setValue("title", selected.title)
-      setValue("image", selected.image ?? null)
-      setLocalImage(selected.image ?? null)
-    }
-  }, [selected, setValue])
+  const selectedFormKey = selected ? `${selected.title}\0${selected.image ?? ""}` : null
+  const [appliedFormKey, setAppliedFormKey] = useState<string | null>(selectedFormKey)
+  if (selected && appliedFormKey !== selectedFormKey) {
+    setAppliedFormKey(selectedFormKey)
+    setValue("title", selected.title)
+    setValue("image", selected.image ?? null)
+    setLocalImage(selected.image ?? null)
+  }
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()

@@ -49,7 +49,8 @@ export function RecipeAiEditDialog({
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
-  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0)
+  const keyboardHeight = visible ? keyboardOverlap : 0
 
   const [prompt, setPrompt] = useState("")
   const [isRecording, setIsRecording] = useState(false)
@@ -66,22 +67,19 @@ export function RecipeAiEditDialog({
   }, [])
 
   useEffect(() => {
-    if (!visible) {
-      setKeyboardHeight(0)
-      return
-    }
+    if (!visible) return
 
     const onFrame = (event: KeyboardEvent) => {
       const overlap =
         Platform.OS === "ios"
           ? windowHeight - event.endCoordinates.screenY
           : event.endCoordinates.height
-      setKeyboardHeight(Math.max(0, overlap))
+      setKeyboardOverlap(Math.max(0, overlap))
     }
     const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow"
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide"
     const showSub = Keyboard.addListener(showEvent, onFrame)
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0))
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOverlap(0))
     return () => {
       showSub.remove()
       hideSub.remove()
@@ -89,20 +87,19 @@ export function RecipeAiEditDialog({
   }, [visible, windowHeight])
 
   useEffect(() => {
-    if (visible) {
-      // Drop the recipe form keyboard before this sheet takes over, so both are not up at once.
-      Keyboard.dismiss()
-      return
-    }
-
+    // Drop the recipe form keyboard before this sheet takes over, so both are not up at once.
     Keyboard.dismiss()
-    updatePrompt("")
-    finalTranscriptRef.current = ""
-    setSpeechError("")
-    setIsRecording(false)
-    isRecordingRef.current = false
-    isAbortingRef.current = true
-    ExpoSpeechRecognitionModule.abort()
+    if (visible) return
+    const timer = setTimeout(() => {
+      updatePrompt("")
+      finalTranscriptRef.current = ""
+      setSpeechError("")
+      setIsRecording(false)
+      isRecordingRef.current = false
+      isAbortingRef.current = true
+      ExpoSpeechRecognitionModule.abort()
+    }, 0)
+    return () => clearTimeout(timer)
   }, [visible, updatePrompt])
 
   useSpeechRecognitionEvent("result", (event) => {
