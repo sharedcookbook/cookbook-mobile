@@ -3,21 +3,22 @@ import { useThemedStyles } from "@/theme/useThemedStyles"
 import { useEffect} from "react"
 import { View, ViewStyle } from "react-native"
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withSequence,
   withTiming,
 } from "react-native-reanimated"
 
-const FAST_FILL = 0.9
-const SLOW_FILL = 0.97
-const SLOW_FILL_DURATION_MS = 8_000
+/** Stop short of a closed ring so a finished cycle doesn't look like the work is done. */
+const CYCLE_FILL = 0.95
 
 export interface CircularProgressProps {
   /**
-   * Time to fill most of the ring. After that it creeps toward full so it
-   * never looks finished while the work is still running.
+   * Time for one fill. The ring then clears and starts again, so a long wait
+   * keeps moving instead of sitting near full.
    * @default 2500
    */
   durationMs?: number
@@ -30,8 +31,8 @@ export interface CircularProgressProps {
 }
 
 /**
- * A ring that fills clockwise from the top on a timer. Drawn with two clipped,
- * rotating half rings so it needs no SVG.
+ * A ring that fills clockwise from the top, then resets and fills again until
+ * it unmounts. Drawn with two clipped, rotating half rings so it needs no SVG.
  */
 export function CircularProgress({
   durationMs = 2_500,
@@ -43,10 +44,19 @@ export function CircularProgress({
   const progress = useSharedValue(0)
 
   useEffect(() => {
-    progress.value = withSequence(
-      withTiming(FAST_FILL, { duration: durationMs, easing: Easing.out(Easing.cubic) }),
-      withTiming(SLOW_FILL, { duration: SLOW_FILL_DURATION_MS, easing: Easing.linear }),
+    progress.value = 0
+    progress.value = withRepeat(
+      withSequence(
+        withTiming(CYCLE_FILL, { duration: durationMs, easing: Easing.linear }),
+        // Snap empty. A timed return would play the ring backward between cycles.
+        withTiming(0, { duration: 0 }),
+      ),
+      -1,
+      false,
     )
+    return () => {
+      cancelAnimation(progress)
+    }
   }, [durationMs, progress])
 
   const $rightHalfRotation = useAnimatedStyle(() => ({
