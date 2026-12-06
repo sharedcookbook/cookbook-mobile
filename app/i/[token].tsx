@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button"
 import { EmptyState } from "@/components/EmptyState"
 import { Header } from "@/components/Header"
+import { CircularProgress } from "@/components/CircularProgress"
 import { CircularProgressScreen } from "@/components/CircularProgressScreen"
 import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
@@ -16,14 +17,7 @@ import { getCookbookImage } from "@/utils/cookbookImages"
 import { Image } from "expo-image"
 import { router, useLocalSearchParams } from "expo-router"
 import React, { useCallback, useMemo, useState } from "react"
-import {
-  ActivityIndicator,
-  Alert,
-  ImageStyle,
-  TextStyle,
-  View,
-  ViewStyle,
-} from "react-native"
+import { Alert, ImageStyle, TextStyle, View, ViewStyle } from "react-native"
 
 export default function InvitationTokenScreen() {
   const { token } = useLocalSearchParams<{ token: string }>()
@@ -219,7 +213,9 @@ export default function InvitationTokenScreen() {
           leftIcon="back"
           onLeftPress={() => router.back()}
         />
-        <ActivityIndicator size="large" style={{ marginTop: spacing.xxl }} />
+        <View style={$loadingIndicator}>
+          <CircularProgress accessibilityLabel={translate("invitationLinkScreen:loading")} />
+        </View>
         <Text
           tx="invitationLinkScreen:loading"
           style={{ marginTop: spacing.md, textAlign: "center", paddingHorizontal: spacing.md }}
@@ -295,7 +291,9 @@ export default function InvitationTokenScreen() {
           leftIcon="back"
           onLeftPress={() => router.back()}
         />
-        <ActivityIndicator size="large" style={{ marginTop: spacing.xxl }} />
+        <View style={$loadingIndicator}>
+          <CircularProgress accessibilityLabel={translate("invitationLinkScreen:loading")} />
+        </View>
         <Text
           tx="invitationLinkScreen:loading"
           style={{ marginTop: spacing.md, textAlign: "center", paddingHorizontal: spacing.md }}
@@ -368,6 +366,11 @@ export default function InvitationTokenScreen() {
       )}
     </Screen>
   )
+}
+
+const $loadingIndicator: ViewStyle = {
+  marginTop: spacing.xxl,
+  alignItems: "center",
 }
 
 const $root: ViewStyle = {

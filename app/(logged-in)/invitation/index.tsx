@@ -1,3 +1,4 @@
+import { CircularProgress } from "@/components/CircularProgress"
 import { Button, ButtonAccessoryProps } from "@/components/Button"
 import { Card } from "@/components/Card"
 import { EmptyState } from "@/components/EmptyState"
@@ -18,7 +19,6 @@ import React, { ComponentType, useCallback, useMemo } from "react"
 import { Image, type ImageSource } from "expo-image"
 import {
   AccessibilityProps,
-  ActivityIndicator,
   FlatList,
   ImageStyle,
   LayoutAnimation,
@@ -66,15 +66,20 @@ export default function Invitations() {
             style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}
           />
         }
-        contentContainerStyle={$listContentContainer}
+        contentContainerStyle={[
+          $listContentContainer,
+          isPending ? $listContentPending : undefined,
+        ]}
         data={invitationItems.slice()}
         keyExtractor={(item) => item.id.toString()}
         extraData={invitationItems.length}
-        refreshing={refreshing}
+        refreshing={refreshing && !isPending}
         onRefresh={onRefresh}
         ListEmptyComponent={
           isPending ? (
-            <ActivityIndicator />
+            <View style={$pending}>
+              <CircularProgress accessibilityLabel={translate("invitationScreen:loading")} />
+            </View>
           ) : (
             <EmptyState
               preset="generic"
@@ -356,6 +361,16 @@ const $root: ViewStyle = {
 const $listContentContainer: ViewStyle = {
   paddingHorizontal: spacing.lg,
   paddingBottom: spacing.xxl,
+}
+
+const $listContentPending: ViewStyle = {
+  flexGrow: 1,
+}
+
+const $pending: ViewStyle = {
+  flexGrow: 1,
+  alignItems: "center",
+  justifyContent: "center",
 }
 
 const $item: ThemedStyle<ViewStyle> = (theme) => ({

@@ -1,3 +1,4 @@
+import { CircularProgress } from "@/components/CircularProgress"
 import { EmptyState } from "@/components/EmptyState"
 import { PaginationControls } from "@/components/PaginationControls"
 import { RecipeListItem } from "@/components/recipe/RecipeListItem"
@@ -5,7 +6,7 @@ import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
 import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
 import { useManualRefresh } from "@/hooks/useManualRefresh"
-import { isRTL } from "@/i18n"
+import { isRTL, translate } from "@/i18n"
 import { useMembershipStore } from "@/stores/membershipStore"
 import type { Membership } from "@/types/membership"
 import { isOwnerTier } from "@/utils/membershipTier"
@@ -15,7 +16,7 @@ import { useThemedStyles } from "@/theme/useThemedStyles"
 import { useHeader } from "@/utils/useHeader"
 import { router } from "expo-router"
 import React, { useCallback, useEffect, useState } from "react"
-import { ActivityIndicator, FlatList, ImageStyle, View, ViewStyle } from "react-native"
+import { FlatList, ImageStyle, View, ViewStyle } from "react-native"
 
 export default function Cookbook() {
   const memberships = useMembershipStore((s) => s.memberships)
@@ -80,15 +81,19 @@ export default function Cookbook() {
   const listIsForCookbook = membershipsCookbookId === id
   const members = listIsForCookbook ? (memberships?.items?.slice() ?? []) : []
   const showLoading = isLoading || !listIsForCookbook
+  const showInitialLoading = showLoading && members.length === 0
 
   return (
     <Screen preset="fixed" style={$themedRoot}>
       <FlatList<Membership>
         data={members}
         keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={showInitialLoading ? $listContentPending : undefined}
         ListEmptyComponent={
-          showLoading ? (
-            <ActivityIndicator />
+          showInitialLoading ? (
+            <View style={$pending}>
+              <CircularProgress accessibilityLabel={translate("membershipScreen:loading")} />
+            </View>
           ) : (
             <EmptyState
               preset="generic"
@@ -106,7 +111,7 @@ export default function Cookbook() {
           />
         }
         onRefresh={onRefresh}
-        refreshing={refreshing}
+        refreshing={refreshing && !showInitialLoading}
         renderItem={({ item, index }) => {
           const isCurrentUser = ownMembership?.id === item.id
           return (
@@ -180,3 +185,13 @@ const $listItemStyle: ThemedStyle<ViewStyle> = (theme) => ({
 const $root: ThemedStyle<ViewStyle> = (theme) => ({
   flex: 1,
 })
+
+const $listContentPending: ViewStyle = {
+  flexGrow: 1,
+}
+
+const $pending: ViewStyle = {
+  flexGrow: 1,
+  alignItems: "center",
+  justifyContent: "center",
+}

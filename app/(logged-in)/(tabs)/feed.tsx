@@ -1,7 +1,9 @@
+import { CircularProgress } from "@/components/CircularProgress"
 import { EmptyState } from "@/components/EmptyState"
 import { FeedPostItem } from "@/components/activity/FeedPostItem"
 import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
+import { translate } from "@/i18n"
 import { useNotificationsList } from "@/hooks/queries/useNotificationsQuery"
 import { markFeedSeen } from "@/hooks/useFeedUnseen"
 import { useManualRefresh } from "@/hooks/useManualRefresh"
@@ -70,11 +72,11 @@ export default function FeedScreen() {
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
         stickySectionHeadersEnabled={false}
-        refreshing={refreshing}
+        refreshing={refreshing && !isListPending}
         onRefresh={onRefresh}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.4}
-        contentContainerStyle={$themedList}
+        contentContainerStyle={[$themedList, isListPending ? $listContentPending : undefined]}
         ListHeaderComponent={
           <View style={$themedHeading}>
             <Text preset="heading" tx="feedScreen:title" />
@@ -83,7 +85,9 @@ export default function FeedScreen() {
         }
         ListEmptyComponent={
           isListPending ? (
-            <ActivityIndicator style={$emptyLoader} />
+            <View style={$pending}>
+              <CircularProgress accessibilityLabel={translate("feedScreen:loading")} />
+            </View>
           ) : (
             <EmptyState
               preset="generic"
@@ -129,7 +133,15 @@ const $sectionTitle: ThemedStyle<TextStyle> = (theme) => ({
   marginBottom: theme.spacing.xs,
 })
 
-const $emptyLoader: ViewStyle = { marginTop: 48 }
+const $listContentPending: ViewStyle = {
+  flexGrow: 1,
+}
+
+const $pending: ViewStyle = {
+  flexGrow: 1,
+  alignItems: "center",
+  justifyContent: "center",
+}
 
 const $footer: ViewStyle = { paddingVertical: 16 }
 // #endregion

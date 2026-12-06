@@ -256,9 +256,11 @@ const en = {
   invitationScreen: {
     title: "Invitations",
     subtitle: "Manage your cookbook invitations.",
+    loading: "Loading invitations",
   },
   feedScreen: {
     title: "Latest activity",
+    loading: "Loading activity",
     subtitle: "What's new in your cookbooks",
     today: "Today",
     yesterday: "Yesterday",
@@ -621,6 +623,7 @@ const en = {
     editCookbook: "Edit Cookbook",
     leaveCookbook: "Leave Cookbook",
     notFound: "Cookbook not found",
+    loadingRecipes: "Loading recipes",
     noRecipesEmpty: "No recipes have been added yet.",
     addFirstRecipeTitle: "Nothing's here yet.",
     addFirstRecipeDescription: "Add your first recipe by tapping below.",
@@ -801,6 +804,7 @@ const en = {
   membershipScreen: {
     listTitle: "Members",
     subtitle: "Manage your cookbook members.",
+    loading: "Loading members",
     detailTitle: "Membership Details",
     editTitle: "Edit Member",
     notFound: "Membership not found",

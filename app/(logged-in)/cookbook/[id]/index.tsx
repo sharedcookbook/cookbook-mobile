@@ -1,3 +1,4 @@
+import { CircularProgress } from "@/components/CircularProgress"
 import { Popover, type PopoverOption } from "@/components/Popover"
 import { Divider } from "@/components/Divider"
 import { EmptyState } from "@/components/EmptyState"
@@ -354,10 +355,15 @@ export default function CookbookScreen() {
             contentContainerStyle={[
               canContribute ? $listContentWithFab : undefined,
               showRail ? $listContentWithRail : undefined,
+              isListPending ? $listContentPending : undefined,
             ]}
             ListEmptyComponent={
               isListPending ? (
-                <ActivityIndicator />
+                <View style={$pendingRecipes}>
+                  <CircularProgress
+                    accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")}
+                  />
+                </View>
               ) : showAddFirstRecipe ? (
                 <EmptyState
                   preset="generic"
@@ -384,11 +390,11 @@ export default function CookbookScreen() {
               )
             }
             onRefresh={onRefresh}
-            refreshing={refreshing}
+            refreshing={refreshing && !isListPending}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.4}
             ListFooterComponent={
-              showAddFirstRecipe ? null : (
+              showAddFirstRecipe || isListPending ? null : (
                 <View style={$themedListFooter}>
                   {isLoadingMore && <ActivityIndicator />}
                   <Text
@@ -487,6 +493,16 @@ const $tourRoot: ViewStyle = {
 
 const $listContentWithFab: ViewStyle = {
   paddingBottom: FAB_CLEARANCE,
+}
+
+const $listContentPending: ViewStyle = {
+  flexGrow: 1,
+}
+
+const $pendingRecipes: ViewStyle = {
+  flexGrow: 1,
+  alignItems: "center",
+  justifyContent: "center",
 }
 
 const $screenBody: ViewStyle = {

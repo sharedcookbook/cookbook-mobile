@@ -258,9 +258,11 @@ const ko: Translations = {
   invitationScreen: {
     title: "초대",
     subtitle: "요리책 초대를 관리하세요.",
+    loading: "초대를 불러오는 중",
   },
   feedScreen: {
     title: "최근 활동",
+    loading: "활동을 불러오는 중",
     subtitle: "요리책의 새 소식",
     today: "오늘",
     yesterday: "어제",
@@ -614,6 +616,7 @@ const ko: Translations = {
     editCookbook: "요리책 편집",
     leaveCookbook: "요리책 나가기",
     notFound: "요리책을 찾을 수 없습니다",
+    loadingRecipes: "레시피를 불러오는 중",
     noRecipesEmpty: "아직 추가된 레시피가 없습니다.",
     addFirstRecipeTitle: "아직 아무것도 없어요.",
     addFirstRecipeDescription: "아래 버튼을 눌러 첫 레시피를 추가하세요.",
@@ -772,6 +775,7 @@ const ko: Translations = {
   membershipScreen: {
     listTitle: "멤버",
     subtitle: "요리책 멤버를 관리하세요.",
+    loading: "멤버를 불러오는 중",
     detailTitle: "멤버십 상세",
     editTitle: "멤버 편집",
     notFound: "멤버십을 찾을 수 없습니다",

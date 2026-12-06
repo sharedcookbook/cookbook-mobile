@@ -266,9 +266,11 @@ const fr: Translations = {
   invitationScreen: {
     title: "Invitations",
     subtitle: "Gérez vos invitations aux livres de recettes.",
+    loading: "Chargement des invitations",
   },
   feedScreen: {
     title: "Activité récente",
+    loading: "Chargement de l'activité",
     subtitle: "Les nouveautés dans vos livres de recettes",
     today: "Aujourd'hui",
     yesterday: "Hier",
@@ -631,6 +633,7 @@ const fr: Translations = {
     editCookbook: "Modifier le livre de recettes",
     leaveCookbook: "Quitter le livre de recettes",
     notFound: "Livre de recettes introuvable",
+    loadingRecipes: "Chargement des recettes",
     noRecipesEmpty: "Aucune recette n'a encore été ajoutée.",
     addFirstRecipeTitle: "Rien ici pour l'instant.",
     addFirstRecipeDescription: "Ajoutez votre première recette en touchant le bouton ci-dessous.",
@@ -795,6 +798,7 @@ const fr: Translations = {
   membershipScreen: {
     listTitle: "Membres",
     subtitle: "Gérez les membres de votre livre de recettes.",
+    loading: "Chargement des membres",
     detailTitle: "Détails de l'adhésion",
     editTitle: "Modifier le membre",
     notFound: "Adhésion introuvable",
