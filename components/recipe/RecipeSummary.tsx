@@ -1,5 +1,6 @@
 import { Text } from "@/components/Text"
 import type { RecipeDetail } from "@/types/recipe"
+import { formatMeasurementAmount } from "@/utils/measurementConvert"
 import type { ThemedStyle } from "@/theme"
 import { spacing } from "@/theme"
 import { useThemedStyles } from "@/theme/useThemedStyles"
@@ -42,9 +43,16 @@ const $detailsContainer: ThemedStyle<ViewStyle> = (theme) => ({
 
 export interface RecipeSummaryProps {
   recipe: RecipeDetail
+  /** Temporary batch size. 1 leaves the saved serving count as written. */
+  scale?: number
 }
 
 const MAX_SUMMARY_LENGTH = 200
+
+function formatServings(servings: number, scale: number): string {
+  if (scale === 1) return String(servings)
+  return formatMeasurementAmount(servings * scale) || String(servings)
+}
 
 function formatMinutes(minutes: number): { hours: number; minutes: number } {
   const hours = Math.floor(minutes / 60)
@@ -119,7 +127,7 @@ const RECIPE_TAGS: { key: RecipeTagKey; labelTx: Parameters<typeof Text>[0]["tx"
   { key: "isSnack", labelTx: "recipeTags:isSnack" },
 ]
 
-export default function RecipeSummary({ recipe }: RecipeSummaryProps) {
+export default function RecipeSummary({ recipe, scale = 1 }: RecipeSummaryProps) {
   const { themed } = useAppTheme()
   const { t } = useTranslation()
   const [isExpanded, setIsExpanded] = React.useState(false)
@@ -188,7 +196,11 @@ export default function RecipeSummary({ recipe }: RecipeSummaryProps) {
                 weight="light"
                 text={t("recipeDetailsScreen:servings").toUpperCase()}
               />
-              <Text preset="heading" weight="light" text={`${recipe.servings}`} />
+              <Text
+                preset="heading"
+                weight="light"
+                text={formatServings(recipe.servings ?? 0, scale)}
+              />
             </View>
           )}
 

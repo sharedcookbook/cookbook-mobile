@@ -11,11 +11,18 @@ interface IngredientItemProps {
   index: number
   isFirst: boolean
   isLast: boolean
+  /** Shown in place of `ingredient.name` when the recipe is scaled. */
+  label?: string
 }
 
-export const IngredientItem = ({ ingredient, index, isFirst, isLast }: IngredientItemProps) => {
+export const IngredientItem = ({
+  ingredient,
+  index,
+  isFirst,
+  isLast,
+  label,
+}: IngredientItemProps) => {
   const [isChecked, setIsChecked] = useState(false)
-  
 
   const $themedContainer = useThemedStyles($container)
   const $themedCheckboxContainer = useThemedStyles($checkboxContainer)
@@ -36,7 +43,7 @@ export const IngredientItem = ({ ingredient, index, isFirst, isLast }: Ingredien
           <Checkbox value={isChecked} onValueChange={handleValueChange} />
         </View>
         <View style={$themedTextContainer}>
-          <Text size="md">{ingredient.name}</Text>
+          <Text size="md">{label ?? ingredient.name}</Text>
         </View>
       </Pressable>
       {!isLast && <View style={$themedSeparator} />}

@@ -8,6 +8,10 @@ import { MoreButton } from "@/components/MoreButton"
 import { Popover } from "@/components/Popover"
 import { DirectionText } from "@/components/recipe/DirectionText"
 import { IngredientItem } from "@/components/recipe/IngredientItem"
+import {
+  IngredientScaleControl,
+  type IngredientScale,
+} from "@/components/recipe/IngredientScaleControl"
 import { MeasurementConverterDialog } from "@/components/recipe/MeasurementConverterDialog"
 import { RecipeDetailsSkeleton } from "@/components/recipe/RecipeDetailsSkeleton"
 import { MadeCountLabel } from "@/components/recipe/MadeCountLabel"
@@ -27,6 +31,7 @@ import { usePrintRecipe } from "@/hooks/usePrintRecipe"
 import type { TxKeyPath } from "@/i18n"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { canDeleteAnyRecipe, canEditAnyRecipe } from "@/utils/membershipTier"
+import { scaleIngredientLine } from "@/utils/parseIngredientLine"
 import { getRecipeMadeHoursAgo } from "@/utils/recipeMadeCooldown"
 import type { ThemedStyle } from "@/theme"
 import { spacing } from "@/theme"
@@ -80,6 +85,15 @@ export default function RecipeScreen() {
   const $themedMadeThisAgo = useThemedStyles($madeThisAgo)
   const [cookMode, setCookMode] = useState(false)
   const [converterVisible, setConverterVisible] = useState(false)
+  const [ingredientScaleState, setIngredientScaleState] = useState<{
+    recipeId: string
+    scale: IngredientScale
+  }>({ recipeId, scale: 1 })
+  if (ingredientScaleState.recipeId !== recipeId) {
+    setIngredientScaleState({ recipeId, scale: 1 })
+  }
+  const ingredientScale =
+    ingredientScaleState.recipeId === recipeId ? ingredientScaleState.scale : 1
   const [completedDirections, setCompletedDirections] = useState<Set<number>>(new Set())
 
   const toggleDirectionCompleted = (index: number) => {
@@ -219,22 +233,32 @@ export default function RecipeScreen() {
         )}
         {selected?.images && <RecipeImages data={selected?.images} />}
         {recipeHasImages && <View style={$themedSeparatorBelowImages} />}
-        {selected && <RecipeSummary recipe={selected} />}
+        {selected && <RecipeSummary recipe={selected} scale={ingredientScale} />}
 
         {selected && <View style={$themedSeparatorAboveIngredients} />}
 
         {selected && (
           <View style={$themedIngredientsContainer}>
             <View style={$ingredientsHeaderRow}>
-              <Text preset="subheading" tx="recipeDetailsScreen:ingredients" />
-              <PressableIcon
-                icon="convert"
-                size={18}
-                onPress={() => setConverterVisible(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t("measurementConverter:openA11y")}
-                hitSlop={spacing.sm}
+              <Text
+                preset="subheading"
+                tx="recipeDetailsScreen:ingredients"
+                style={$ingredientsTitle}
               />
+              <View style={$ingredientsHeaderActions}>
+                <IngredientScaleControl
+                  value={ingredientScale}
+                  onChange={(scale) => setIngredientScaleState({ recipeId, scale })}
+                />
+                <PressableIcon
+                  icon="convert"
+                  size={18}
+                  onPress={() => setConverterVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("measurementConverter:openA11y")}
+                  hitSlop={spacing.sm}
+                />
+              </View>
             </View>
             {(() => {
               const sections = [...(selected.ingredientSections ?? [])].sort(
@@ -267,6 +291,7 @@ export default function RecipeScreen() {
                       index={lineIndex}
                       isFirst={isFirst}
                       isLast={isLast}
+                      label={scaleIngredientLine(item.name, ingredientScale)}
                     />,
                   )
                   lineIndex += 1
@@ -379,7 +404,19 @@ const $ingredientsHeaderRow: ViewStyle = {
   flexDirection: "row",
   alignItems: "center",
   justifyContent: "space-between",
+  gap: spacing.sm,
   paddingBottom: spacing.md,
+}
+
+const $ingredientsTitle: TextStyle = {
+  flexShrink: 1,
+}
+
+const $ingredientsHeaderActions: ViewStyle = {
+  flexDirection: "row",
+  alignItems: "center",
+  flexShrink: 0,
+  gap: spacing.sm,
 }
 
 const $directionsHeaderRow: ViewStyle = {
