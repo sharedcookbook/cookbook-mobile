@@ -16,10 +16,10 @@ export async function getMemberships(
   pageSize: number,
 ): Promise<ApiResult<{ memberships: MembershipList }>> {
   try {
-    const { data, error, response } = await client.GET("/api/Memberships", {
+    const { data, error, response } = await client.GET("/api/Cookbooks/{cookbookId}/Memberships", {
       params: {
+        path: { cookbookId },
         query: {
-          CookbookId: cookbookId,
           PageNumber: pageNumber,
           PageSize: pageSize,
         },
@@ -39,7 +39,7 @@ export async function getMembership(
 ): Promise<ApiResult<{ membership: import("@/types/membership").Membership }>> {
   try {
     const { data, error, response } = await client.GET(
-      "/api/Memberships/by-cookbook/{cookbookId}",
+      "/api/Cookbooks/{cookbookId}/Memberships/me",
       {
         params: { path: { cookbookId } },
       },
@@ -56,14 +56,12 @@ export async function getMembership(
 export async function updateMembership(
   membershipId: string,
   tier: MembershipTier,
+  cookbookId: string,
 ): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.PUT("/api/Memberships/{id}", {
-      params: { path: { id: membershipId } },
-      body: {
-        id: membershipId,
-        tier,
-      },
+    const { error, response } = await client.PUT("/api/Cookbooks/{cookbookId}/Memberships/{id}", {
+      params: { path: { cookbookId, id: membershipId } },
+      body: { tier },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -75,11 +73,15 @@ export async function updateMembership(
 
 export async function deleteMembership(
   membershipId: string,
+  cookbookId: string,
 ): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.DELETE("/api/Memberships/{id}", {
-      params: { path: { id: membershipId } },
-    })
+    const { error, response } = await client.DELETE(
+      "/api/Cookbooks/{cookbookId}/Memberships/{id}",
+      {
+        params: { path: { cookbookId, id: membershipId } },
+      },
+    )
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
     return { kind: "ok" }

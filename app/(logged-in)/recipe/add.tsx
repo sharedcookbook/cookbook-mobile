@@ -36,7 +36,7 @@ export default function AddRecipeScreen() {
   const createRecipeMutation = useCreateRecipeMutation()
   const applyAiEdit = useApplyRecipeEditFromPromptMutation()
   const { selected: selectedCookbook, selectedCookbookId } = useSelectedCookbook()
-  
+
   const { t } = useTranslation()
   const isPro = useSubscriptionStore((s) => s.isPro)
   const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
@@ -269,7 +269,6 @@ export default function AddRecipeScreen() {
 
       const newRecipe: RecipeToAdd = {
         title: formData.title.trim(),
-        cookbookId: selectedCookbook.id,
         summary: formData.summary?.trim() || null,
         thumbnail: null,
         videoPath: null,
@@ -296,7 +295,10 @@ export default function AddRecipeScreen() {
       }
 
       try {
-        await createRecipeMutation.mutateAsync(newRecipe)
+        await createRecipeMutation.mutateAsync({
+          recipe: newRecipe,
+          cookbookId: selectedCookbook.id,
+        })
         submittedSuccessfullyRef.current = true
         markDone()
         deleteDraft(selectedCookbook.id)

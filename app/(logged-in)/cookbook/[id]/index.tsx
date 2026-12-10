@@ -193,7 +193,7 @@ export default function CookbookScreen() {
           style: "destructive",
           onPress: async () => {
             if (!ownMembership?.id) return
-            const result = await deleteMembership(ownMembership.id)
+            const result = await deleteMembership(ownMembership.id, cookbookId)
             if (result) {
               setSelectedCookbookId(null)
               void invalidateCookbookLists(queryClient)
@@ -205,7 +205,16 @@ export default function CookbookScreen() {
         },
       ],
     )
-  }, [isAuthor, selected, ownMembership, deleteMembership, setSelectedCookbookId, queryClient, t])
+  }, [
+    cookbookId,
+    isAuthor,
+    selected,
+    ownMembership,
+    deleteMembership,
+    setSelectedCookbookId,
+    queryClient,
+    t,
+  ])
 
   const handlePressMore = () => setPopoverVisible(true)
 
@@ -360,9 +369,7 @@ export default function CookbookScreen() {
             ListEmptyComponent={
               isListPending ? (
                 <View style={$pendingRecipes}>
-                  <CircularProgress
-                    accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")}
-                  />
+                  <CircularProgress accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")} />
                 </View>
               ) : showAddFirstRecipe ? (
                 <EmptyState

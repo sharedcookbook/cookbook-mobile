@@ -1,8 +1,4 @@
-import {
-  CookbookInvitationStatus,
-  type InvitationList,
-  type Invitation,
-} from "@/types/invitation"
+import { CookbookInvitationStatus, type InvitationList, type Invitation } from "@/types/invitation"
 import { apiClientInstance } from "@/services/api/client"
 import {
   ApiResult,
@@ -79,8 +75,9 @@ export async function createInvite(
   email: string,
 ): Promise<ApiResult<{ token: string }>> {
   try {
-    const { data, error, response } = await client.POST("/api/Invitations", {
-      body: { cookbookId, email },
+    const { data, error, response } = await client.POST("/api/Cookbooks/{cookbookId}/Invitations", {
+      params: { path: { cookbookId } },
+      body: { email },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -92,9 +89,12 @@ export async function createInvite(
 
 export async function createInviteToken(cookbookId: string): Promise<ApiResult<{ token: string }>> {
   try {
-    const { data, error, response } = await client.POST("/api/InvitationTokens", {
-      body: { cookbookId },
-    })
+    const { data, error, response } = await client.POST(
+      "/api/Cookbooks/{cookbookId}/InvitationTokens",
+      {
+        params: { path: { cookbookId } },
+      },
+    )
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
     const { token } = data as { token: string }
@@ -118,7 +118,7 @@ export async function updateInvite(
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
-    return toOkResult({ invitationId: data ?? id as string })
+    return toOkResult({ invitationId: data ?? (id as string) })
   } catch (e) {
     return toProblemFromError(e)
   }

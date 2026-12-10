@@ -18,7 +18,6 @@ export type IngredientSection = components["schemas"]["IngredientSectionDto"]
 
 export type RecipeToAdd = {
   title: string
-  cookbookId: string
   summary?: string | null
   thumbnail?: string | null
   videoPath?: string | null

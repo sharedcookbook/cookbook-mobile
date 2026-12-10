@@ -9,7 +9,9 @@ import {
   toProblemFromError,
   toProblemFromResponse,
 } from "@/services/api/toApiResult"
+import { SaveFormat, manipulateAsync } from "expo-image-manipulator"
 import { ImagePickerAsset } from "expo-image-picker"
+import { toUploadPart } from "@/services/api/wrappers/images"
 import * as SecureStore from "expo-secure-store"
 
 /** AI / video recipe imports often exceed the default 10s API client timeout. */
@@ -27,10 +29,10 @@ export async function getRecipes(
   pageSize: number,
 ): Promise<ApiResult<{ recipes: RecipeList }>> {
   try {
-    const { data, error, response } = await client.GET("/api/Recipes", {
+    const { data, error, response } = await client.GET("/api/Cookbooks/{cookbookId}/Recipes", {
       params: {
+        path: { cookbookId },
         query: {
-          CookbookId: cookbookId,
           Search: search || undefined,
           PageNumber: pageNumber,
           PageSize: pageSize,
@@ -48,10 +50,11 @@ export async function getRecipes(
 
 export async function getRecipe(
   recipeId: string,
+  cookbookId: string,
 ): Promise<ApiResult<{ recipe: RecipeDetail }>> {
   try {
-    const { data, error, response } = await client.GET("/api/Recipes/{id}", {
-      params: { path: { id: recipeId } },
+    const { data, error, response } = await client.GET("/api/Cookbooks/{cookbookId}/Recipes/{id}", {
+      params: { path: { cookbookId, id: recipeId } },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -63,16 +66,13 @@ export async function getRecipe(
 }
 
 export async function createRecipe(
+  cookbookId: string,
   recipe: RecipeToAdd,
 ): Promise<ApiResult<{ recipeId: string }>> {
   try {
-    const { data, error, response } = await client.POST("/api/Recipes", {
-      body: {
-        recipe: recipe as unknown as { cookbookId: string; title: string } & Record<
-          string,
-          unknown
-        >,
-      },
+    const { data, error, response } = await client.POST("/api/Cookbooks/{cookbookId}/Recipes", {
+      params: { path: { cookbookId } },
+      body: recipe as unknown as components["schemas"]["CreateRecipeDto"],
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -85,13 +85,12 @@ export async function createRecipe(
 
 export async function updateRecipe(
   recipe: RecipeDetail,
+  cookbookId: string,
 ): Promise<ApiResult<{ recipeId: string }>> {
   try {
-    const { error, response } = await client.PUT("/api/Recipes/{id}", {
-      params: { path: { id: recipe.id } },
-      body: {
-        recipe: recipe as unknown as { id: string; title: string } & Record<string, unknown>,
-      },
+    const { error, response } = await client.PUT("/api/Cookbooks/{cookbookId}/Recipes/{id}", {
+      params: { path: { cookbookId, id: recipe.id } },
+      body: recipe as unknown as components["schemas"]["UpdateRecipeDto"],
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -103,10 +102,11 @@ export async function updateRecipe(
 
 export async function recordRecipeMade(
   recipeId: string,
+  cookbookId: string,
 ): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.POST("/api/Recipes/{id}/made", {
-      params: { path: { id: recipeId } },
+    const { error, response } = await client.POST("/api/Cookbooks/{cookbookId}/Recipes/{id}/made", {
+      params: { path: { cookbookId, id: recipeId } },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -116,10 +116,13 @@ export async function recordRecipeMade(
   }
 }
 
-export async function deleteRecipe(recipeId: string): Promise<{ kind: "ok" } | GeneralApiProblem> {
+export async function deleteRecipe(
+  recipeId: string,
+  cookbookId: string,
+): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.DELETE("/api/Recipes/{id}", {
-      params: { path: { id: recipeId } },
+    const { error, response } = await client.DELETE("/api/Cookbooks/{cookbookId}/Recipes/{id}", {
+      params: { path: { cookbookId, id: recipeId } },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)
@@ -220,13 +223,20 @@ export async function extractRecipeFromImage(
   const timeoutId = setTimeout(() => controller.abort(), RECIPE_AI_IMPORT_TIMEOUT_MS)
 
   try {
+    const jpeg = await manipulateAsync(image.uri, [], {
+      compress: 0.8,
+      format: SaveFormat.JPEG,
+      base64: true,
+    })
+    const part = await toUploadPart({
+      ...image,
+      uri: jpeg.uri,
+      base64: jpeg.base64 ?? undefined,
+      mimeType: "image/jpeg",
+      fileName: "image.jpg",
+    })
     const formData = new FormData()
-    const fileName = image.fileName ?? image.uri.split("/").pop()?.split("?")[0] ?? "image.jpg"
-    formData.append("file", {
-      uri: image.uri,
-      name: fileName,
-      type: image.mimeType ?? "image/jpeg",
-    } as unknown as Blob)
+    formData.append("file", part.blob, part.filename)
 
     const accessToken = await SecureStore.getItemAsync("accessToken")
     const response = await fetch(`${baseUrl}/api/Recipes/parse-from-image`, {

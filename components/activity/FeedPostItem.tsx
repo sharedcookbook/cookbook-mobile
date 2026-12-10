@@ -7,6 +7,7 @@ import {
   getActivityFeedMessageOptions,
 } from "@/utils/activityFeedMessage"
 import { formatActivityTimeAgo } from "@/utils/formatActivityTimeAgo"
+import { useUiStore } from "@/stores/uiStore"
 import { useRouter } from "expo-router"
 import { Pressable, TextStyle, View, ViewStyle } from "react-native"
 
@@ -17,8 +18,8 @@ interface FeedPostItemProps {
 }
 
 export function FeedPostItem({ item, isNew = false }: FeedPostItemProps) {
-  
   const router = useRouter()
+  const setSelectedCookbookId = useUiStore((s) => s.setSelectedCookbookId)
   const messageKey = getActivityFeedMessageKey(item)
   const isImportant = item.isImportant ?? false
   const canOpenRecipe = item.recipeId != null
@@ -28,7 +29,9 @@ export function FeedPostItem({ item, isNew = false }: FeedPostItemProps) {
   const $themedNewText = useThemedStyles($newText)
 
   const handlePress = () => {
-    if (canOpenRecipe) router.push(`/(logged-in)/recipe/${item.recipeId}`)
+    if (!item.recipeId) return
+    setSelectedCookbookId(item.cookbookId)
+    router.push(`/(logged-in)/recipe/${item.recipeId}`)
   }
 
   return (

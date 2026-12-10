@@ -23,7 +23,7 @@ function extensionOf(image: ImagePickerAsset): string {
  * rejects creating a Blob from raw bytes. A Blob from a data URL is accepted.
  * The picker base64 is JPEG, including for HEIC photos.
  */
-async function toUploadPart(image: ImagePickerAsset): Promise<{ blob: Blob; filename: string }> {
+export async function toUploadPart(image: ImagePickerAsset): Promise<{ blob: Blob; filename: string }> {
   if (image.base64) {
     const decoded = await fetch(`data:image/jpeg;base64,${image.base64}`)
     if (!decoded.ok) throw new Error("Could not read the selected image")

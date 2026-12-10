@@ -1,8 +1,4 @@
-import type {
-  CookbookList,
-  CookbookItem,
-  CookbookToAdd,
-} from "@/types/cookbook"
+import type { CookbookList, CookbookItem, CookbookToAdd } from "@/types/cookbook"
 import { GeneralApiProblem } from "@/services/api/apiProblem"
 import { apiClientInstance } from "@/services/api/client"
 import {
@@ -51,10 +47,9 @@ export async function updateCookbook(
   cookbook: CookbookItem,
 ): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.PUT("/api/Cookbooks/{id}", {
-      params: { path: { id: cookbook.id } },
+    const { error, response } = await client.PUT("/api/Cookbooks/{cookbookId}", {
+      params: { path: { cookbookId: cookbook.id } },
       body: {
-        id: cookbook.id,
         title: cookbook.title ?? undefined,
         image: cookbook.image ?? undefined,
       },
@@ -71,8 +66,8 @@ export async function deleteCookbook(
   cookbookId: string,
 ): Promise<{ kind: "ok" } | GeneralApiProblem> {
   try {
-    const { error, response } = await client.DELETE("/api/Cookbooks/{id}", {
-      params: { path: { id: cookbookId } },
+    const { error, response } = await client.DELETE("/api/Cookbooks/{cookbookId}", {
+      params: { path: { cookbookId } },
     })
     if (!response.ok)
       return toProblemFromResponse(response, (error ?? null) as { detail?: string } | null)

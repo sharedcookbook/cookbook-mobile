@@ -7,7 +7,10 @@ export const queryKeys = {
     all: ["recipes"] as const,
     list: (cookbookId: string, search: string) =>
       [...queryKeys.recipes.all, "list", cookbookId, search] as const,
-    detail: (recipeId: string) => [...queryKeys.recipes.all, "detail", recipeId] as const,
+    detail: (recipeId: string, cookbookId?: string) =>
+      cookbookId
+        ? ([...queryKeys.recipes.all, "detail", recipeId, cookbookId] as const)
+        : ([...queryKeys.recipes.all, "detail", recipeId] as const),
   },
   notifications: {
     all: ["notifications"] as const,

@@ -29,6 +29,7 @@ import {
 import { useRecipeMadeCooldown } from "@/hooks/useRecipeMadeCooldown"
 import { usePrintRecipe } from "@/hooks/usePrintRecipe"
 import type { TxKeyPath } from "@/i18n"
+import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { canDeleteAnyRecipe, canEditAnyRecipe } from "@/utils/membershipTier"
 import { scaleIngredientLine } from "@/utils/parseIngredientLine"
@@ -48,10 +49,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 export default function RecipeScreen() {
   const ownMembership = useMembershipStore((s) => s.ownMembership)
+  const { selectedCookbookId } = useSelectedCookbook()
   const { id } = useLocalSearchParams<{ id: string }>()
   const recipeId = id ?? ""
+  const cookbookId = selectedCookbookId ?? ""
   const queryClient = useQueryClient()
-  const { data: selected, isPending, isError } = useRecipeQuery(recipeId)
+  const { data: selected, isPending, isError } = useRecipeQuery(recipeId, selectedCookbookId)
   const cachedBrief = useMemo(
     () => findCachedRecipeBrief(queryClient, recipeId),
     [queryClient, recipeId],
@@ -128,29 +131,35 @@ export default function RecipeScreen() {
         style: "destructive",
         onPress: () => {
           router.back()
-          deleteRecipeMutation.mutate(recipeId, {
-            onError: () => {
-              Alert.alert(t("common:error"), t("recipeDetailScreen:deleteFailed"))
+          deleteRecipeMutation.mutate(
+            { recipeId, cookbookId },
+            {
+              onError: () => {
+                Alert.alert(t("common:error"), t("recipeDetailScreen:deleteFailed"))
+              },
             },
-          })
+          )
         },
       },
     ])
-  }, [deleteRecipeMutation, recipeId, t])
+  }, [cookbookId, deleteRecipeMutation, recipeId, t])
 
   const handlePressMore = () => setPopoverVisible(true)
 
   const handlePressMadeThis = useCallback(() => {
-    recordRecipeMadeMutation.mutate(recipeId, {
-      onSuccess: () => {
-        void recordCooldown()
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    recordRecipeMadeMutation.mutate(
+      { recipeId, cookbookId },
+      {
+        onSuccess: () => {
+          void recordCooldown()
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        },
+        onError: () => {
+          Alert.alert(t("common:error"), t("recipeDetailsScreen:madeThisFailed"))
+        },
       },
-      onError: () => {
-        Alert.alert(t("common:error"), t("recipeDetailsScreen:madeThisFailed"))
-      },
-    })
-  }, [recordRecipeMadeMutation, recordCooldown, recipeId, t])
+    )
+  }, [cookbookId, recordRecipeMadeMutation, recordCooldown, recipeId, t])
 
   const popoverOptions = useMemo(
     () => [

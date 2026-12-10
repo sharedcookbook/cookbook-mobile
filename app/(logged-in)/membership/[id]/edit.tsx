@@ -39,7 +39,7 @@ export default function MembershipEditScreen() {
   const [selectedTier, setSelectedTier] = useState<MembershipTier | null>(null)
   const [resultMessage, setResultMessage] = useState<string | null>(null)
   const [resultIsSuccess, setResultIsSuccess] = useState(false)
-  
+
   const { isInFlight, run } = useInFlightAction()
 
   const cookbookId = selectedCookbook?.id ?? ""
@@ -71,7 +71,7 @@ export default function MembershipEditScreen() {
     if (selectedTier === null || !isDirty) return
 
     run(async () => {
-      const result = await updateTier(membershipId, selectedTier)
+      const result = await updateTier(membershipId, selectedTier, cookbookId)
       if (result) {
         if (selectedTier === MEMBERSHIP_TIER.Owner) {
           await loadForCookbook(cookbookId, 1, 10, true)
@@ -138,10 +138,7 @@ export default function MembershipEditScreen() {
 
   return (
     <Screen preset="scroll">
-      <MemberSummary
-        name={memberName}
-        captionTx="membershipScreen:editMemberSubtitle"
-      />
+      <MemberSummary name={memberName} captionTx="membershipScreen:editMemberSubtitle" />
       <Text
         tx="membershipScreen:currentRole"
         txOptions={{ role: currentTierLabel }}

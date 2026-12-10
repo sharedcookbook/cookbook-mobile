@@ -20,7 +20,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  "/api/Cookbooks/{id}": {
+  "/api/Cookbooks/{cookbookId}": {
     parameters: {
       query?: never
       header?: never
@@ -61,7 +61,7 @@ export interface paths {
     }
     get: operations["InvitationsList"]
     put?: never
-    post: operations["InvitationsCreate"]
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -78,6 +78,22 @@ export interface paths {
     get: operations["InvitationsCount"]
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/Cookbooks/{cookbookId}/Invitations": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["InvitationsCreate"]
     delete?: never
     options?: never
     head?: never
@@ -116,7 +132,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  "/api/InvitationTokens": {
+  "/api/Cookbooks/{cookbookId}/InvitationTokens": {
     parameters: {
       query?: never
       header?: never
@@ -132,7 +148,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  "/api/Memberships/{id}": {
+  "/api/Cookbooks/{cookbookId}/Memberships/me": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["MembershipsGetCurrentUser"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/Cookbooks/{cookbookId}/Memberships/{id}": {
     parameters: {
       query?: never
       header?: never
@@ -148,23 +180,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  "/api/Memberships/by-cookbook/{cookbookId}": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations["MembershipsGetByCookbookIdAndCurrentUser"]
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/api/Memberships": {
+  "/api/Cookbooks/{cookbookId}/Memberships": {
     parameters: {
       query?: never
       header?: never
@@ -212,54 +228,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  "/api/Recipes/{id}": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations["RecipesGetById"]
-    put: operations["RecipesUpdate"]
-    post?: never
-    delete: operations["RecipesDelete"]
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/api/Recipes": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations["RecipesList"]
-    put?: never
-    post: operations["RecipesCreate"]
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/api/Recipes/{id}/made": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations["RecipesRecordMade"]
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   "/api/Recipes/parse-from-url": {
     parameters: {
       query?: never
@@ -269,7 +237,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    post: operations["RecipesParseFromUrl"]
+    post: operations["RecipeDraftingParseFromUrl"]
     delete?: never
     options?: never
     head?: never
@@ -285,7 +253,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    post: operations["RecipesParseFromImage"]
+    post: operations["RecipeDraftingParseFromImage"]
     delete?: never
     options?: never
     head?: never
@@ -301,7 +269,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    post: operations["RecipesParseFromVoice"]
+    post: operations["RecipeDraftingParseFromVoice"]
     delete?: never
     options?: never
     head?: never
@@ -317,7 +285,55 @@ export interface paths {
     }
     get?: never
     put?: never
-    post: operations["RecipesApplyEditFromPrompt"]
+    post: operations["RecipeDraftingApplyEditFromPrompt"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/Cookbooks/{cookbookId}/Recipes/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["RecipesGetById"]
+    put: operations["RecipesUpdate"]
+    post?: never
+    delete: operations["RecipesDelete"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/Cookbooks/{cookbookId}/Recipes": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["RecipesList"]
+    put?: never
+    post: operations["RecipesCreate"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/Cookbooks/{cookbookId}/Recipes/{id}/made": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["RecipesRecordMade"]
     delete?: never
     options?: never
     head?: never
@@ -611,9 +627,7 @@ export interface components {
       title?: string
       image?: string | null
     }
-    UpdateCookbookCommand: {
-      /** Format: guid */
-      id?: string
+    UpdateCookbookDto: {
       title?: string | null
       image?: string | null
     }
@@ -641,10 +655,8 @@ export interface components {
     }
     /** @enum {integer} */
     InvitationStatus: 0 | 1 | 2 | 3 | 4 | 5
-    CreateInvitationCommand: {
-      /** Format: guid */
-      cookbookId?: string
-      email?: string
+    CreateInvitationDto: {
+      email: string
     }
     UpdateInvitationCommand: {
       /** Format: guid */
@@ -653,10 +665,6 @@ export interface components {
     }
     InvitationTokenDto: {
       token?: string
-    }
-    CreateInvitationTokenCommand: {
-      /** Format: guid */
-      cookbookId?: string
     }
     UpdateInvitationTokenCommand: {
       token?: string
@@ -681,10 +689,8 @@ export interface components {
       hasPreviousPage?: boolean
       hasNextPage?: boolean
     }
-    UpdateMembershipCommand: {
-      /** Format: guid */
-      id?: string
-      tier?: components["schemas"]["MembershipTier"]
+    UpdateMembershipDto: {
+      tier: components["schemas"]["MembershipTier"]
     }
     NotificationDto: {
       /** Format: guid */
@@ -717,12 +723,9 @@ export interface components {
       hasPreviousPage?: boolean
       hasNextPage?: boolean
     }
-    RecipeDetailedDto: {
-      /** Format: guid */
-      id: string
+    CreateRecipeDto: components["schemas"]["RecipeDto"] & Record<string, never>
+    RecipeDto: {
       title: string
-      author?: string | null
-      isAuthor?: boolean
       summary?: string | null
       thumbnail?: string | null
       videoPath?: string | null
@@ -734,8 +737,6 @@ export interface components {
       bakingTimeInMinutes?: number | null
       /** Format: int32 */
       servings?: number | null
-      /** Format: int32 */
-      madeCount?: number
       isVegetarian?: boolean | null
       isVegan?: boolean | null
       isGlutenFree?: boolean | null
@@ -776,6 +777,53 @@ export interface components {
       /** Format: int32 */
       ordinal: number
     }
+    ParseRecipeFromUrlCommand: {
+      url?: string
+      extractFromVideo?: boolean
+    }
+    ParseRecipeFromVoiceCommand: {
+      transcript?: string
+    }
+    ApplyRecipeEditFromPromptCommand: {
+      prompt?: string
+      recipe?: components["schemas"]["RecipeDto"]
+    }
+    RecipeDetailedDto: {
+      /** Format: guid */
+      id: string
+      title: string
+      author?: string | null
+      isAuthor?: boolean
+      summary?: string | null
+      thumbnail?: string | null
+      videoPath?: string | null
+      /** Format: int32 */
+      preparationTimeInMinutes?: number | null
+      /** Format: int32 */
+      cookingTimeInMinutes?: number | null
+      /** Format: int32 */
+      bakingTimeInMinutes?: number | null
+      /** Format: int32 */
+      servings?: number | null
+      /** Format: int32 */
+      madeCount?: number
+      isVegetarian?: boolean | null
+      isVegan?: boolean | null
+      isGlutenFree?: boolean | null
+      isDairyFree?: boolean | null
+      isHealthy?: boolean | null
+      isCheap?: boolean | null
+      isLowFodmap?: boolean | null
+      isHighProtein?: boolean | null
+      isBreakfast?: boolean | null
+      isLunch?: boolean | null
+      isDinner?: boolean | null
+      isDessert?: boolean | null
+      isSnack?: boolean | null
+      directions?: components["schemas"]["RecipeDirectionDto"][]
+      images?: components["schemas"]["RecipeImageDto"][]
+      ingredientSections?: components["schemas"]["IngredientSectionDto"][]
+    }
     PaginatedListOfRecipeBriefDto: {
       items?: components["schemas"]["RecipeBriefDto"][]
       /** Format: int32 */
@@ -806,60 +854,9 @@ export interface components {
       isDessert?: boolean | null
       isSnack?: boolean | null
     }
-    CreateRecipeCommand: {
-      recipe: components["schemas"]["CreateRecipeDto"]
-    }
-    CreateRecipeDto: components["schemas"]["RecipeDto"] & {
-      /** Format: guid */
-      cookbookId: string
-    }
-    RecipeDto: {
-      title: string
-      summary?: string | null
-      thumbnail?: string | null
-      videoPath?: string | null
-      /** Format: int32 */
-      preparationTimeInMinutes?: number | null
-      /** Format: int32 */
-      cookingTimeInMinutes?: number | null
-      /** Format: int32 */
-      bakingTimeInMinutes?: number | null
-      /** Format: int32 */
-      servings?: number | null
-      isVegetarian?: boolean | null
-      isVegan?: boolean | null
-      isGlutenFree?: boolean | null
-      isDairyFree?: boolean | null
-      isHealthy?: boolean | null
-      isCheap?: boolean | null
-      isLowFodmap?: boolean | null
-      isHighProtein?: boolean | null
-      isBreakfast?: boolean | null
-      isLunch?: boolean | null
-      isDinner?: boolean | null
-      isDessert?: boolean | null
-      isSnack?: boolean | null
-      directions?: components["schemas"]["RecipeDirectionDto"][]
-      images?: components["schemas"]["RecipeImageDto"][]
-      ingredientSections?: components["schemas"]["IngredientSectionDto"][]
-    }
-    UpdateRecipeCommand: {
-      recipe?: components["schemas"]["UpdateRecipeDto"]
-    }
     UpdateRecipeDto: components["schemas"]["RecipeDto"] & {
       /** Format: guid */
       id: string
-    }
-    ParseRecipeFromUrlCommand: {
-      url?: string
-      extractFromVideo?: boolean
-    }
-    ParseRecipeFromVoiceCommand: {
-      transcript?: string
-    }
-    ApplyRecipeEditFromPromptCommand: {
-      prompt?: string
-      recipe?: components["schemas"]["RecipeDto"]
     }
     SubscriptionStatusDto: {
       isPro?: boolean
@@ -1030,13 +1027,13 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        id: string
+        cookbookId: string
       }
       cookie?: never
     }
     requestBody: {
       content: {
-        "application/json": components["schemas"]["UpdateCookbookCommand"]
+        "application/json": components["schemas"]["UpdateCookbookDto"]
       }
     }
     responses: {
@@ -1085,7 +1082,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        id: string
+        cookbookId: string
       }
       cookie?: never
     }
@@ -1227,16 +1224,47 @@ export interface operations {
       }
     }
   }
-  InvitationsCreate: {
+  InvitationsCount: {
     parameters: {
-      query?: never
+      query?: {
+        Status?: components["schemas"]["InvitationStatus"]
+      }
       header?: never
       path?: never
       cookie?: never
     }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": number
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  InvitationsCreate: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+      }
+      cookie?: never
+    }
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CreateInvitationCommand"]
+        "application/json": components["schemas"]["CreateInvitationDto"]
       }
     }
     responses: {
@@ -1281,35 +1309,6 @@ export interface operations {
         }
       }
       409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  InvitationsCount: {
-    parameters: {
-      query?: {
-        Status?: components["schemas"]["InvitationStatus"]
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": number
-        }
-      }
-      401: {
         headers: {
           [name: string]: unknown
         }
@@ -1521,14 +1520,12 @@ export interface operations {
     parameters: {
       query?: never
       header?: never
-      path?: never
+      path: {
+        cookbookId: string
+      }
       cookie?: never
     }
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateInvitationTokenCommand"]
-      }
-    }
+    requestBody?: never
     responses: {
       200: {
         headers: {
@@ -1554,6 +1551,67 @@ export interface operations {
           "application/json": components["schemas"]["ProblemDetails"]
         }
       }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  MembershipsGetCurrentUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["MembershipDto"]
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
     }
   }
   MembershipsGetById: {
@@ -1561,6 +1619,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        cookbookId: string
         id: string
       }
       cookie?: never
@@ -1606,13 +1665,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        cookbookId: string
         id: string
       }
       cookie?: never
     }
     requestBody: {
       content: {
-        "application/json": components["schemas"]["UpdateMembershipCommand"]
+        "application/json": components["schemas"]["UpdateMembershipDto"]
       }
     }
     responses: {
@@ -1661,6 +1721,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        cookbookId: string
         id: string
       }
       cookie?: never
@@ -1707,60 +1768,16 @@ export interface operations {
       }
     }
   }
-  MembershipsGetByCookbookIdAndCurrentUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        cookbookId: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["MembershipDto"]
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
   MembershipsList: {
     parameters: {
       query: {
-        CookbookId: string
         PageNumber: number
         PageSize: number
       }
       header?: never
-      path?: never
+      path: {
+        cookbookId: string
+      }
       cookie?: never
     }
     requestBody?: never
@@ -1782,6 +1799,14 @@ export interface operations {
         }
       }
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -1862,296 +1887,7 @@ export interface operations {
       }
     }
   }
-  RecipesGetById: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["RecipeDetailedDto"]
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesUpdate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UpdateRecipeCommand"]
-      }
-    }
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesDelete: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesList: {
-    parameters: {
-      query: {
-        CookbookId: string
-        Search?: string | null
-        PageNumber?: number
-        PageSize?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["PaginatedListOfRecipeBriefDto"]
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesCreate: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateRecipeCommand"]
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": string
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesRecordMade: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["HttpValidationProblemDetails"]
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"]
-        }
-      }
-    }
-  }
-  RecipesParseFromUrl: {
+  RecipeDraftingParseFromUrl: {
     parameters: {
       query?: never
       header?: never
@@ -2206,7 +1942,7 @@ export interface operations {
       }
     }
   }
-  RecipesParseFromImage: {
+  RecipeDraftingParseFromImage: {
     parameters: {
       query?: never
       header?: never
@@ -2256,7 +1992,7 @@ export interface operations {
       }
     }
   }
-  RecipesParseFromVoice: {
+  RecipeDraftingParseFromVoice: {
     parameters: {
       query?: never
       header?: never
@@ -2303,7 +2039,7 @@ export interface operations {
       }
     }
   }
-  RecipesApplyEditFromPrompt: {
+  RecipeDraftingApplyEditFromPrompt: {
     parameters: {
       query?: never
       header?: never
@@ -2349,6 +2085,310 @@ export interface operations {
         }
       }
       429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesGetById: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["RecipeDetailedDto"]
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesUpdate: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateRecipeDto"]
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesDelete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesList: {
+    parameters: {
+      query?: {
+        Search?: string | null
+        PageNumber?: number
+        PageSize?: number
+      }
+      header?: never
+      path: {
+        cookbookId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PaginatedListOfRecipeBriefDto"]
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesCreate: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRecipeDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": string
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+    }
+  }
+  RecipesRecordMade: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cookbookId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HttpValidationProblemDetails"]
+        }
+      }
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"]
+        }
+      }
+      404: {
         headers: {
           [name: string]: unknown
         }

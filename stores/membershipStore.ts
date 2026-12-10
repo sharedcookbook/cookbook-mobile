@@ -21,8 +21,8 @@ export interface MembershipState {
   fetch: (cookbookId: string, pageNumber?: number, pageSize?: number) => Promise<void>
   singleByCookbookId: (cookbookId: string, force?: boolean) => Promise<boolean>
   fetchEmail: () => Promise<boolean>
-  updateTier: (id: string, tier: MembershipTier) => Promise<boolean>
-  delete: (id: string) => Promise<boolean>
+  updateTier: (id: string, tier: MembershipTier, cookbookId: string) => Promise<boolean>
+  delete: (id: string, cookbookId: string) => Promise<boolean>
   setEmail: (email: string) => void
   setMembershipTier: (id: string, tier: MembershipTier) => void
 }
@@ -122,8 +122,8 @@ export const useMembershipStore = create<MembershipState>((set, get) => ({
     return false
   },
 
-  updateTier: async (id, tier) => {
-    const response = await api.updateMembership(id, tier)
+  updateTier: async (id, tier, cookbookId) => {
+    const response = await api.updateMembership(id, tier, cookbookId)
     if (response.kind === "ok") {
       get().setMembershipTier(id, tier)
       return true
@@ -132,8 +132,8 @@ export const useMembershipStore = create<MembershipState>((set, get) => ({
     return false
   },
 
-  delete: async (id) => {
-    const response = await api.deleteMembership(id)
+  delete: async (id, cookbookId) => {
+    const response = await api.deleteMembership(id, cookbookId)
     if (response.kind === "ok") {
       const memberships = get().memberships
       set({

@@ -7,11 +7,7 @@
  */
 import type { components } from "@/services/api/generated/schema"
 import type { AuthResult } from "@/types/auth"
-import type {
-  CookbookList,
-  CookbookItem,
-  CookbookToAdd,
-} from "@/types/cookbook"
+import type { CookbookList, CookbookItem, CookbookToAdd } from "@/types/cookbook"
 import type { InvitationList, Invitation } from "@/types/invitation"
 import type { MembershipList, Membership } from "@/types/membership"
 import type { RecipeList, RecipeDetail, RecipeToAdd } from "@/types/recipe"
@@ -132,30 +128,36 @@ export class Api {
    */
   async getRecipe(
     recipeId: string,
+    cookbookId: string,
   ): Promise<{ kind: "ok"; recipe: RecipeDetail } | GeneralApiProblem> {
-    return recipeWrappers.getRecipe(recipeId)
+    return recipeWrappers.getRecipe(recipeId, cookbookId)
   }
 
   /**
    * Deletes a single recipe by its id.
    */
-  async deleteRecipe(recipeId: string): Promise<{ kind: "ok" } | GeneralApiProblem> {
-    return recipeWrappers.deleteRecipe(recipeId)
+  async deleteRecipe(
+    recipeId: string,
+    cookbookId: string,
+  ): Promise<{ kind: "ok" } | GeneralApiProblem> {
+    return recipeWrappers.deleteRecipe(recipeId, cookbookId)
   }
 
   /**
    * Saves a new recipe to the database.
    */
   async createRecipe(
+    cookbookId: string,
     recipe: RecipeToAdd,
   ): Promise<{ kind: "ok"; recipeId: string } | GeneralApiProblem> {
-    return recipeWrappers.createRecipe(recipe)
+    return recipeWrappers.createRecipe(cookbookId, recipe)
   }
 
   async updateRecipe(
     recipe: RecipeDetail,
+    cookbookId: string,
   ): Promise<{ kind: "ok"; recipeId: string } | GeneralApiProblem> {
-    return recipeWrappers.updateRecipe(recipe)
+    return recipeWrappers.updateRecipe(recipe, cookbookId)
   }
 
   async createInvite(
@@ -299,15 +301,19 @@ export class Api {
   async updateMembership(
     membershipId: string,
     tier: import("@/types/membership").MembershipTier,
+    cookbookId: string,
   ): Promise<{ kind: "ok" } | GeneralApiProblem> {
-    return membershipWrappers.updateMembership(membershipId, tier)
+    return membershipWrappers.updateMembership(membershipId, tier, cookbookId)
   }
 
   /**
    * Deletes a membership.
    */
-  async deleteMembership(membershipId: string): Promise<{ kind: "ok" } | GeneralApiProblem> {
-    return membershipWrappers.deleteMembership(membershipId)
+  async deleteMembership(
+    membershipId: string,
+    cookbookId: string,
+  ): Promise<{ kind: "ok" } | GeneralApiProblem> {
+    return membershipWrappers.deleteMembership(membershipId, cookbookId)
   }
 
   async updateCookbook(cookbook: CookbookItem): Promise<{ kind: "ok" } | GeneralApiProblem> {

@@ -27,10 +27,10 @@ export default function EditRecipe() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const recipeId = id ?? ""
   const { t } = useTranslation()
-  const { data: selected } = useRecipeQuery(recipeId)
+  const { selected: cookbook } = useSelectedCookbook()
+  const { data: selected } = useRecipeQuery(recipeId, cookbook?.id ?? null)
   const updateRecipe = useUpdateRecipeMutation()
   const applyAiEdit = useApplyRecipeEditFromPromptMutation()
-  const { selected: cookbook } = useSelectedCookbook()
 
   const isPro = useSubscriptionStore((s) => s.isPro)
   const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
@@ -140,7 +140,7 @@ export default function EditRecipe() {
     }
 
     try {
-      await updateRecipe.mutateAsync(updatedRecipe)
+      await updateRecipe.mutateAsync({ recipe: updatedRecipe, cookbookId: cookbook?.id ?? "" })
       router.dismissTo(`/(logged-in)/cookbook/${cookbook?.id ?? ""}`)
     } catch (error) {
       console.error("Update recipe failed:", error)

@@ -85,15 +85,15 @@ export function findCachedRecipeBrief(queryClient: QueryClient, recipeId: string
   return undefined
 }
 
-export function useRecipeQuery(recipeId: string) {
+export function useRecipeQuery(recipeId: string, cookbookId: string | null) {
   return useQuery({
-    queryKey: queryKeys.recipes.detail(recipeId),
+    queryKey: queryKeys.recipes.detail(recipeId, cookbookId ?? undefined),
     queryFn: async () => {
-      const result = await getRecipe(recipeId)
+      const result = await getRecipe(recipeId, cookbookId ?? "")
       const data = unwrapApiResult(result)
       return data.recipe as RecipeDetail
     },
-    enabled: !!recipeId,
+    enabled: !!recipeId && !!cookbookId,
     retry: (failureCount, error) => {
       if (error instanceof ApiQueryError && error.problem.kind === "not-found") return false
       return failureCount < 1
@@ -104,8 +104,8 @@ export function useRecipeQuery(recipeId: string) {
 export function useCreateRecipeMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (recipe: RecipeToAdd) => {
-      const result = await api.createRecipe(recipe)
+    mutationFn: async ({ recipe, cookbookId }: { recipe: RecipeToAdd; cookbookId: string }) => {
+      const result = await api.createRecipe(cookbookId, recipe)
       return unwrapApiResult(result)
     },
     onSuccess: (_data, variables) => {
@@ -121,13 +121,16 @@ export function useCreateRecipeMutation() {
 export function useUpdateRecipeMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (recipe: RecipeDetail) => {
-      const result = await api.updateRecipe(recipe)
+    mutationFn: async ({ recipe, cookbookId }: { recipe: RecipeDetail; cookbookId: string }) => {
+      const result = await api.updateRecipe(recipe, cookbookId)
       if (result.kind !== "ok") throw new Error(result.kind)
-      return recipe
+      return { recipe, cookbookId }
     },
-    onSuccess: (recipe) => {
-      queryClient.setQueryData(queryKeys.recipes.detail(recipe.id), recipe as RecipeDetail)
+    onSuccess: ({ recipe, cookbookId }) => {
+      queryClient.setQueryData(
+        queryKeys.recipes.detail(recipe.id, cookbookId),
+        recipe as RecipeDetail,
+      )
       void invalidateRecipeLists(queryClient)
     },
   })
@@ -136,17 +139,20 @@ export function useUpdateRecipeMutation() {
 export function useRecordRecipeMadeMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (recipeId: string) => {
-      const result = await recordRecipeMade(recipeId)
+    mutationFn: async ({ recipeId, cookbookId }: { recipeId: string; cookbookId: string }) => {
+      const result = await recordRecipeMade(recipeId, cookbookId)
       unwrapApiResult(result)
-      return recipeId
+      return { recipeId, cookbookId }
     },
-    onSuccess: async (recipeId) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.recipes.detail(recipeId) })
-      queryClient.setQueryData<RecipeDetail>(queryKeys.recipes.detail(recipeId), (current) => {
-        if (!current) return current
-        return { ...current, madeCount: (current.madeCount ?? 0) + 1 }
-      })
+    onSuccess: async ({ recipeId, cookbookId }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.recipes.detail(recipeId, cookbookId) })
+      queryClient.setQueryData<RecipeDetail>(
+        queryKeys.recipes.detail(recipeId, cookbookId),
+        (current) => {
+          if (!current) return current
+          return { ...current, madeCount: (current.madeCount ?? 0) + 1 }
+        },
+      )
       void queryClient.invalidateQueries({ queryKey: queryKeys.recipes.detail(recipeId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
     },
@@ -156,16 +162,16 @@ export function useRecordRecipeMadeMutation() {
 export function useDeleteRecipeMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (recipeId: string) => {
-      const result = await api.deleteRecipe(recipeId)
+    mutationFn: async ({ recipeId, cookbookId }: { recipeId: string; cookbookId: string }) => {
+      const result = await api.deleteRecipe(recipeId, cookbookId)
       if (result.kind !== "ok") throw new Error(result.kind)
-      return recipeId
+      return { recipeId, cookbookId }
     },
-    onMutate: (recipeId) => {
-      void queryClient.cancelQueries({ queryKey: queryKeys.recipes.detail(recipeId) })
+    onMutate: ({ recipeId, cookbookId }) => {
+      void queryClient.cancelQueries({ queryKey: queryKeys.recipes.detail(recipeId, cookbookId) })
     },
-    onSuccess: (recipeId) => {
-      queryClient.removeQueries({ queryKey: queryKeys.recipes.detail(recipeId) })
+    onSuccess: ({ recipeId, cookbookId }) => {
+      queryClient.removeQueries({ queryKey: queryKeys.recipes.detail(recipeId, cookbookId) })
       void invalidateRecipeLists(queryClient)
       void invalidateCookbookLists(queryClient)
     },

@@ -4,6 +4,7 @@ import { OptionListItem, $listContainer } from "@/components/OptionListItem"
 import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
 import { translate } from "@/i18n"
+import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
 import { useMembershipStore } from "@/stores/membershipStore"
 import type { ThemedStyle } from "@/theme"
 import { useThemedStyles } from "@/theme/useThemedStyles"
@@ -11,7 +12,7 @@ import { canManageMembers, tierDescriptionTx, tierIcon, tierLabelTx } from "@/ut
 import { useHeader } from "@/utils/useHeader"
 import { useActionSheet } from "@/hooks/useActionSheet"
 import { router, useLocalSearchParams } from "expo-router"
-import React, { useCallback} from "react"
+import React, { useCallback } from "react"
 import { Alert, TextStyle, View } from "react-native"
 
 export default function MembershipScreen() {
@@ -22,8 +23,8 @@ export default function MembershipScreen() {
   )
   const ownMembership = useMembershipStore((s) => s.ownMembership)
   const deleteMembership = useMembershipStore((s) => s.delete)
+  const { selectedCookbookId } = useSelectedCookbook()
   const { showActionSheetWithOptions } = useActionSheet()
-  
 
   const isViewingOwnMembership = ownMembership?.id === membershipId
   const canShowActions = canManageMembers(ownMembership?.tier) && !isViewingOwnMembership
@@ -69,7 +70,7 @@ export default function MembershipScreen() {
                 style: "destructive",
                 onPress: () => {
                   router.back()
-                  void deleteMembership(membershipId).then((result) => {
+                  void deleteMembership(membershipId, selectedCookbookId ?? "").then((result) => {
                     if (!result) {
                       Alert.alert(
                         translate("membershipScreen:errorTitle"),
@@ -84,7 +85,13 @@ export default function MembershipScreen() {
         }
       },
     )
-  }, [deleteMembership, handlePressEdit, membershipId, showActionSheetWithOptions])
+  }, [
+    deleteMembership,
+    handlePressEdit,
+    membershipId,
+    selectedCookbookId,
+    showActionSheetWithOptions,
+  ])
 
   useHeader(
     {
