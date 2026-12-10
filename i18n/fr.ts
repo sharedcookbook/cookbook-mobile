@@ -518,6 +518,8 @@ const fr: Translations = {
     continueDraftDesc: "Reprenez là où vous vous êtes arrêté",
     optionManual: "La saisir",
     optionManualDesc: "Créer une nouvelle recette à partir de zéro",
+    optionFromCookbook: "Depuis un autre livre",
+    optionFromCookbookDesc: "Copier une recette déjà présente dans un autre livre de recettes",
     optionFromPhoto: "Ajouter depuis une photo",
     optionFromPhotoDesc: "Importer une recette depuis une photo",
     optionFromVoice: "Ajouter à la voix",
@@ -528,6 +530,13 @@ const fr: Translations = {
     weeklyLimitReachedMessage:
       "Vous avez utilisé vos {{limit}} imports gratuits cette semaine. Passez à Pro pour des imports illimités, ou revenez lundi prochain.",
     weeklyLimitResetInfo: "Réinitialisation chaque lundi",
+  },
+  recipeCopyFromCookbook: {
+    cookbooksTitle: "Choisir un livre",
+    emptyCookbooksHeading: "Aucun autre livre",
+    emptyCookbooksContent:
+      "Rejoignez ou créez un autre livre de recettes pour y copier une recette.",
+    loadFailed: "Impossible d'ouvrir cette recette. Veuillez réessayer.",
   },
   recipeLinkImport: {
     title: "Ajouter depuis un site ou une courte vidéo",

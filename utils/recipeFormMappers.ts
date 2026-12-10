@@ -1,6 +1,6 @@
 import type { RecipeFormInputs } from "@/components/recipe/RecipeForm"
 import type { components } from "@/services/api/generated/schema"
-import type { RecipeToAdd } from "@/types/recipe"
+import type { RecipeDetail, RecipeToAdd } from "@/types/recipe"
 import { formDataToIngredientSectionsSnapshot } from "@/utils/recipeIngredientSections"
 
 type RecipeLike = {
@@ -119,4 +119,49 @@ export function updateDtoToFormInputs(dto: RecipeLike): RecipeFormInputs {
 
 export function recipeToAddToFormInputs(recipe: RecipeToAdd): RecipeFormInputs {
   return recipeLikeToFormInputs(recipe)
+}
+
+/** A new recipe payload. The made count and the original author stay behind. */
+export function recipeDetailToRecipeToAdd(recipe: RecipeDetail): RecipeToAdd {
+  return {
+    title: recipe.title,
+    summary: recipe.summary ?? null,
+    thumbnail: recipe.thumbnail ?? null,
+    videoPath: recipe.videoPath ?? null,
+    preparationTimeInMinutes: recipe.preparationTimeInMinutes ?? null,
+    cookingTimeInMinutes: recipe.cookingTimeInMinutes ?? null,
+    bakingTimeInMinutes: recipe.bakingTimeInMinutes ?? null,
+    servings: recipe.servings ?? null,
+    directions: (recipe.directions ?? []).map((direction) => ({
+      text: direction.text,
+      ordinal: direction.ordinal,
+      image: direction.image ?? null,
+    })),
+    images: (recipe.images ?? []).map((image) => ({
+      name: image.name,
+      ordinal: image.ordinal,
+    })),
+    ingredientSections: (recipe.ingredientSections ?? []).map((section) => ({
+      title: section.title,
+      ordinal: section.ordinal,
+      ingredients: section.ingredients.map((ingredient) => ({
+        name: ingredient.name,
+        optional: ingredient.optional,
+        ordinal: ingredient.ordinal,
+      })),
+    })),
+    isVegetarian: recipe.isVegetarian ?? null,
+    isVegan: recipe.isVegan ?? null,
+    isGlutenFree: recipe.isGlutenFree ?? null,
+    isDairyFree: recipe.isDairyFree ?? null,
+    isCheap: recipe.isCheap ?? null,
+    isHealthy: recipe.isHealthy ?? null,
+    isLowFodmap: recipe.isLowFodmap ?? null,
+    isHighProtein: recipe.isHighProtein ?? null,
+    isBreakfast: recipe.isBreakfast ?? null,
+    isLunch: recipe.isLunch ?? null,
+    isDinner: recipe.isDinner ?? null,
+    isDessert: recipe.isDessert ?? null,
+    isSnack: recipe.isSnack ?? null,
+  }
 }

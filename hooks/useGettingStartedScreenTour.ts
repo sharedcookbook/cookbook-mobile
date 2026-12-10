@@ -20,20 +20,22 @@ export function useCookbookDetailTour(
   canInvite: boolean,
   fabRef: RefObject<View | null>,
   menuRef: RefObject<View | null>,
+  enabled = true,
 ) {
   const isFocused = useIsFocused()
   const tour = useGettingStartedTour()
-  const showFabGuide = isFocused && tour?.step === "recipe" && tour.phase === "fab"
-  const showMenuGuide = isFocused && tour?.step === "invite" && tour.phase === "menu"
+  const showFabGuide = enabled && isFocused && tour?.step === "recipe" && tour.phase === "fab"
+  const showMenuGuide = enabled && isFocused && tour?.step === "invite" && tour.phase === "menu"
   const fabAnchor = useGuideAnchor(showFabGuide && canContribute, fabRef)
   const menuAnchor = useGuideAnchor(showMenuGuide && canInvite, menuRef)
 
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return
       const current = getGettingStartedTour()
       const phase = current ? cookbookDetailTourPhase(current.step) : null
       if (phase) advanceGettingStartedTour(phase)
-    }, []),
+    }, [enabled]),
   )
 
   return {

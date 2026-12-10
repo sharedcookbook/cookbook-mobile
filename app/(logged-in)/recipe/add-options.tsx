@@ -3,7 +3,10 @@ import { Icon, type IconTypes } from "@/components/Icon"
 import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
 import type { TxKeyPath } from "@/i18n"
+import { useCookbooksList } from "@/hooks/queries/useCookbooksQuery"
+import { useMembershipStore } from "@/stores/membershipStore"
 import { useSubscriptionStore } from "@/stores/subscriptionStore"
+import { canAddRecipe } from "@/utils/membershipTier"
 import {
   draftItemHasContent,
   getEffectiveWeeklyImportCount,
@@ -51,6 +54,10 @@ export default function AddRecipeOptionsScreen() {
   const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
   const weeklyImportWeekStart = useUiStore((s) => s.weeklyImportWeekStart)
   const isPro = useSubscriptionStore((s) => s.isPro)
+  const selectedCookbookId = useUiStore((s) => s.selectedCookbookId)
+  const ownMembership = useMembershipStore((s) => s.ownMembership)
+  const loadedCookbookId = useMembershipStore((s) => s.loadedCookbookId)
+  const { cookbooks, isListPending, listHasNextPage } = useCookbooksList()
   const manualRef = useRef<View>(null)
   const { active: showOptionsGuide, manualAnchor, leaveTour } = useRecipeOptionsTour(manualRef)
 
@@ -108,6 +115,12 @@ export default function AddRecipeOptionsScreen() {
     })
   }, [drafts])
 
+  const membershipReady = loadedCookbookId === selectedCookbookId && ownMembership != null
+  const blockedAsViewer = membershipReady && !canAddRecipe(ownMembership?.tier)
+  const hasAnotherCookbook =
+    cookbooks.some((cookbook) => cookbook.id !== selectedCookbookId) || listHasNextPage
+  const showCopyFromCookbook = !blockedAsViewer && !isListPending && hasAnotherCookbook
+
   const options = useMemo(() => {
     const baseOptions: RecipeAddOption[] = [
       {
@@ -131,6 +144,17 @@ export default function AddRecipeOptionsScreen() {
         isPremium: true,
         action: () => router.push("../recipe/add-voice"),
       },
+      ...(showCopyFromCookbook
+        ? [
+            {
+              titleTx: "recipeAddOptionsScreen:optionFromCookbook" as const,
+              descriptionTx: "recipeAddOptionsScreen:optionFromCookbookDesc" as const,
+              icon: "cookbooks" as IconTypes,
+              isPremium: false,
+              action: () => router.push("/(logged-in)/recipe/copy-from-cookbook"),
+            },
+          ]
+        : []),
       {
         titleTx: "recipeAddOptionsScreen:optionManual",
         descriptionTx: "recipeAddOptionsScreen:optionManualDesc",
@@ -159,7 +183,7 @@ export default function AddRecipeOptionsScreen() {
     }
 
     return [...baseOptions, draftOption]
-  }, [setSelectedById, latestDraft])
+  }, [setSelectedById, latestDraft, showCopyFromCookbook])
 
   const $themedScreenContainer = useThemedStyles($screenContainer)
   const $themedList = useThemedStyles($list)

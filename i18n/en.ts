@@ -508,6 +508,8 @@ const en = {
     continueDraftDesc: "Pick up where you left off",
     optionManual: "Type it in",
     optionManualDesc: "Create a new recipe from scratch",
+    optionFromCookbook: "From a cookbook",
+    optionFromCookbookDesc: "Copy a recipe you already have in another cookbook",
     optionFromPhoto: "Add from Photo",
     optionFromPhotoDesc: "Import a recipe from a photo",
     optionFromVoice: "Add by Speaking",
@@ -518,6 +520,12 @@ const en = {
     weeklyLimitReachedMessage:
       "You've used all {{limit}} free imports for this week. Upgrade to Pro for unlimited imports, or come back next Monday.",
     weeklyLimitResetInfo: "Resets every Monday",
+  },
+  recipeCopyFromCookbook: {
+    cookbooksTitle: "Choose a cookbook",
+    emptyCookbooksHeading: "No other cookbooks",
+    emptyCookbooksContent: "Join or create another cookbook to copy a recipe from it.",
+    loadFailed: "Couldn't open that recipe. Please try again.",
   },
   recipeLinkImport: {
     title: "Add from website or short video",

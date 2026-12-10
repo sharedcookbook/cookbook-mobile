@@ -1,4 +1,5 @@
 import { CircularProgress } from "@/components/CircularProgress"
+import { CircularProgressScreen } from "@/components/CircularProgressScreen"
 import { Popover, type PopoverOption } from "@/components/Popover"
 import { Divider } from "@/components/Divider"
 import { EmptyState } from "@/components/EmptyState"
@@ -11,11 +12,14 @@ import { ItemNotFound } from "@/components/ItemNotFound"
 import { Screen } from "@/components/Screen"
 import { SearchBar } from "@/components/SearchBar"
 import { Text } from "@/components/Text"
+import { useCookbookById } from "@/hooks/queries/useCookbooksQuery"
 import { useRecipesList } from "@/hooks/queries/useRecipesQuery"
+import { useInFlightAction } from "@/hooks/useInFlightAction"
 import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
 import { useManualRefresh } from "@/hooks/useManualRefresh"
 import { isRTL } from "@/i18n"
 import { normalizeLanguageCode } from "@/i18n/language"
+import { getRecipe } from "@/services/api/wrappers/recipes"
 import { invalidateCookbookLists } from "@/services/query/invalidateQueries"
 import { canAddRecipe, canSendInvite, isOwnerTier } from "@/utils/membershipTier"
 import { useCookbookDetailTour } from "@/hooks/useGettingStartedScreenTour"
@@ -28,6 +32,8 @@ import { useThemedStyles } from "@/theme/useThemedStyles"
 import { useAppTheme } from "@/theme/context"
 import { groupRecipesBySection, type RecipeIndexSection } from "@/utils/recipeIndex"
 import { getCookbookImage } from "@/utils/cookbookImages"
+import { recipeDetailToRecipeToAdd } from "@/utils/recipeFormMappers"
+import { normalizeRouteParam } from "@/utils/routeParams"
 import { useHeader } from "@/utils/useHeader"
 import { useQueryClient } from "@tanstack/react-query"
 import { router, useLocalSearchParams } from "expo-router"
@@ -52,8 +58,11 @@ export default function CookbookScreen() {
   const singleByCookbookId = useMembershipStore((s) => s.singleByCookbookId)
   const deleteMembership = useMembershipStore((s) => s.delete)
   const setSelectedCookbookId = useUiStore((s) => s.setSelectedCookbookId)
+  const setRecipeToAdd = useUiStore((s) => s.setRecipeToAdd)
   const { selected, setSelectedById } = useSelectedCookbook()
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, copyInto: rawCopyInto } = useLocalSearchParams<{ id: string; copyInto?: string }>()
+  const copyIntoId = normalizeRouteParam(rawCopyInto)
+  const isCopying = !!copyIntoId && copyIntoId !== (id ?? "")
   const { themed, theme } = useAppTheme()
   const { t, i18n } = useTranslation()
 
@@ -62,6 +71,11 @@ export default function CookbookScreen() {
   const [popoverVisible, setPopoverVisible] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const cookbookId = id ?? ""
+  const { cookbook: routeCookbook, isLoading: isRouteCookbookLoading } = useCookbookById(
+    isCopying ? cookbookId : null,
+  )
+  const shownCookbook = isCopying ? routeCookbook : selected
+  const { isInFlight, run } = useInFlightAction()
   const {
     recipes,
     isListPending,
@@ -273,60 +287,90 @@ export default function CookbookScreen() {
   const fabRef = useRef<View>(null)
   const menuRef = useRef<View>(null)
   const { showFabGuide, showMenuGuide, fabAnchor, menuAnchor, leaveTour } = useCookbookDetailTour(
-    canContribute,
-    canInvite,
+    canContribute && !isCopying,
+    canInvite && !isCopying,
     fabRef,
     menuRef,
+    !isCopying,
   )
 
   // Stale-while-revalidate: keep list when revisiting same cookbook; refresh in background.
   useLayoutEffect(() => {
+    if (isCopying) return
     setSelectedById(cookbookId)
     void singleByCookbookId(cookbookId)
-  }, [cookbookId, singleByCookbookId, setSelectedById])
+  }, [cookbookId, isCopying, singleByCookbookId, setSelectedById])
 
   const headerImageSource = useMemo(() => {
-    if (!selected) return undefined
-    if (selected.image) return { uri: selected.image }
-    return getCookbookImage(selected.id)
-  }, [selected])
+    if (!shownCookbook) return undefined
+    if (shownCookbook.image) return { uri: shownCookbook.image }
+    return getCookbookImage(shownCookbook.id)
+  }, [shownCookbook])
 
   useHeader(
     {
-      title: selected?.title ?? "",
+      title: shownCookbook?.title ?? "",
       titleMode: "left",
       titleImageSource: headerImageSource,
       leftIcon: "back",
       onLeftPress: () =>
         router.canGoBack() ? router.back() : router.replace("/(logged-in)/(tabs)/cookbooks"),
-      rightIcon: "more",
-      onRightPress: selected ? () => handlePressMore() : undefined,
-      RightActionComponent: showMenuGuide ? (
-        <View
-          ref={menuRef}
-          onLayout={menuAnchor.onLayout}
-          collapsable={false}
-          style={$headerActionGuide}
-        >
-          <PressableIcon
-            icon="more"
-            size={24}
-            color={theme.colors.tint}
-            onPress={handlePressMore}
-            accessibilityLabel={t("cookbookDetailScreen:moreOptionsA11y")}
-            containerStyle={themed($headerActionRing)}
-          />
-        </View>
-      ) : undefined,
+      rightIcon: isCopying ? undefined : "more",
+      onRightPress: !isCopying && shownCookbook ? () => handlePressMore() : undefined,
+      RightActionComponent:
+        !isCopying && showMenuGuide ? (
+          <View
+            ref={menuRef}
+            onLayout={menuAnchor.onLayout}
+            collapsable={false}
+            style={$headerActionGuide}
+          >
+            <PressableIcon
+              icon="more"
+              size={24}
+              color={theme.colors.tint}
+              onPress={handlePressMore}
+              accessibilityLabel={t("cookbookDetailScreen:moreOptionsA11y")}
+              containerStyle={themed($headerActionRing)}
+            />
+          </View>
+        ) : undefined,
     },
-    [selected?.title, selected?.image, selected?.id, id, showMenuGuide, theme.colors.tint],
+    [
+      shownCookbook?.title,
+      shownCookbook?.image,
+      shownCookbook?.id,
+      id,
+      isCopying,
+      showMenuGuide,
+      theme.colors.tint,
+    ],
   )
 
   const handlePressRecipe = (recipeId: string) => {
-    router.push(`/(logged-in)/recipe/${recipeId}`)
+    if (!isCopying) {
+      router.push(`/(logged-in)/recipe/${recipeId}`)
+      return
+    }
+    void run(async () => {
+      const result = await getRecipe(recipeId, cookbookId)
+      if (result.kind !== "ok") {
+        Alert.alert(t("common:error"), t("recipeCopyFromCookbook:loadFailed"))
+        return
+      }
+      setRecipeToAdd(recipeDetailToRecipeToAdd(result.recipe))
+      router.push("/(logged-in)/recipe/add")
+    })
   }
 
-  if (!selected) return <ItemNotFound messageTx="itemNotFound:cookbook" />
+  if (!shownCookbook) {
+    if (isCopying && isRouteCookbookLoading) {
+      return (
+        <CircularProgressScreen accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")} />
+      )
+    }
+    return <ItemNotFound messageTx="itemNotFound:cookbook" />
+  }
 
   return (
     <View style={$tourRoot}>
@@ -376,7 +420,7 @@ export default function CookbookScreen() {
                   preset="generic"
                   headingTx="cookbookDetailScreen:addFirstRecipeTitle"
                   contentTx={
-                    canContribute
+                    canContribute && !isCopying
                       ? "cookbookDetailScreen:addFirstRecipeDescription"
                       : "cookbookDetailScreen:noRecipesEmpty"
                   }
@@ -459,7 +503,12 @@ export default function CookbookScreen() {
           ) : null}
         </View>
       </Screen>
-      {canContribute ? (
+      {isCopying && isInFlight ? (
+        <View style={$copyOpening} pointerEvents="none">
+          <CircularProgress accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")} />
+        </View>
+      ) : null}
+      {canContribute && !isCopying ? (
         <FloatingActionButton
           onPress={openAddRecipeOptions}
           accessibilityLabel={t("cookbookDetailScreen:addRecipe")}
@@ -496,6 +545,16 @@ const FAB_CLEARANCE = 56 + spacing.xl
 
 const $tourRoot: ViewStyle = {
   flex: 1,
+}
+
+const $copyOpening: ViewStyle = {
+  position: "absolute",
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  alignItems: "center",
+  justifyContent: "center",
 }
 
 const $listContentWithFab: ViewStyle = {

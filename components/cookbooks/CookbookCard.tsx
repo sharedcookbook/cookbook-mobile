@@ -17,9 +17,10 @@ import { ImageStyle, TextStyle, View, ViewStyle } from "react-native"
 export interface CookbookCardProps {
   cookbook: Cookbook
   isDark: boolean
+  onPress?: () => void
 }
 
-export function CookbookCard({ cookbook, isDark }: CookbookCardProps) {
+export function CookbookCard({ cookbook, isDark, onPress }: CookbookCardProps) {
   const { themed } = useAppTheme()
 
   const imageUri = useMemo<ImageSource | number>(() => {
@@ -30,6 +31,10 @@ export function CookbookCard({ cookbook, isDark }: CookbookCardProps) {
   }, [cookbook.id, cookbook.image])
 
   const handlePressCard = () => {
+    if (onPress) {
+      onPress()
+      return
+    }
     router.push(`/(logged-in)/cookbook/${cookbook.id}`)
   }
 

@@ -504,6 +504,8 @@ const ko: Translations = {
     continueDraftDesc: "중단한 곳부터 이어하기",
     optionManual: "직접 입력하기",
     optionManualDesc: "처음부터 새 레시피 만들기",
+    optionFromCookbook: "다른 요리책에서",
+    optionFromCookbookDesc: "다른 요리책에 있는 레시피를 복사합니다",
     optionFromPhoto: "사진에서 추가",
     optionFromPhotoDesc: "사진에서 레시피 가져오기",
     optionFromVoice: "음성으로 추가",
@@ -514,6 +516,12 @@ const ko: Translations = {
     weeklyLimitReachedMessage:
       "이번 주 무료 가져오기 {{limit}}회를 모두 사용했습니다. Pro로 업그레이드하거나 다음 월요일에 다시 시도하세요.",
     weeklyLimitResetInfo: "매주 월요일 초기화",
+  },
+  recipeCopyFromCookbook: {
+    cookbooksTitle: "요리책 선택",
+    emptyCookbooksHeading: "다른 요리책이 없습니다",
+    emptyCookbooksContent: "레시피를 복사하려면 다른 요리책에 참여하거나 새로 만드세요.",
+    loadFailed: "이 레시피를 열 수 없습니다. 다시 시도해 주세요.",
   },
   recipeLinkImport: {
     title: "웹사이트나 짧은 영상에서 추가",
