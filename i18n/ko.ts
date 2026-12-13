@@ -18,13 +18,13 @@ const ko: Translations = {
   },
   loadingScreen: {
     stillCooking: "아직 요리 중",
-    preheatingTheOven: "오븐 예열 중",
-    gatheringIngredients: "재료 모으는 중",
-    stirringThePot: "냄비 젓는 중",
-    lettingItSimmer: "뭉근히 끓이는 중",
-    addingAPinchOfSalt: "소금 한 꼬집 넣는 중",
-    tasteTesting: "맛보는 중",
-    takingAWhile: "아직 보글보글, 잠시만요",
+    stillCookingHangTight: "아직 요리 중, 잠시만요",
+    countingDown: "카운트다운 중",
+    countingDownHangTight: "카운트다운 중, 잠시만요",
+    stillToasting: "아직 토스트 굽는 중",
+    stillToastingHangTight: "아직 토스트 굽는 중, 잠시만요",
+    stillSimmering: "아직 보글보글",
+    stillSimmeringHangTight: "아직 보글보글, 잠시만요",
   },
   errors: {
     timeout: "요청 시간이 초과되었습니다. 다시 시도해 주세요.",
@@ -347,7 +347,6 @@ const ko: Translations = {
     fabricEnabled: "Fabric 활성화",
     previewGettingStarted: "시작 안내 미리보기",
     previewLoadingScreen: "로딩 화면 미리보기",
-    previewSignInProgress: "로그인 진행 미리보기",
     tagLine:
       "축하합니다. 여기 아주 고급스러운 React Native 앱 템플릿이 있습니다. 이 보일러 플레이트를 사용해보세요!",
     reactotron: "Reactotron으로 보내기",

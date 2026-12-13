@@ -1,7 +1,7 @@
 import { Button } from "@/components/Button"
-import { CircularProgress } from "@/components/CircularProgress"
 import { FloatingActionButton } from "@/components/FloatingActionButton"
 import { Icon } from "@/components/Icon"
+import { LoadingVisual } from "@/components/LoadingVisual"
 import { Text } from "@/components/Text"
 import { TextField } from "@/components/TextField"
 import { getSpeechRecognitionLocale } from "@/i18n/language"
@@ -27,8 +27,6 @@ import {
   ViewStyle,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-
-const AI_EDIT_PROGRESS_MS = 10_000
 
 export interface RecipeAiEditDialogProps {
   visible: boolean
@@ -85,6 +83,11 @@ export function RecipeAiEditDialog({
       hideSub.remove()
     }
   }, [visible, windowHeight])
+
+  useEffect(() => {
+    if (!isLoading) return
+    Keyboard.dismiss()
+  }, [isLoading])
 
   useEffect(() => {
     // Drop the recipe form keyboard before this sheet takes over, so both are not up at once.
@@ -240,11 +243,12 @@ export function RecipeAiEditDialog({
           </ScrollView>
 
           {isLoading ? (
-            <View style={themed($loadingOverlay)}>
-              <CircularProgress
-                durationMs={AI_EDIT_PROGRESS_MS}
-                accessibilityLabel={t("recipeAiEditDialog:processing")}
-              />
+            <View
+              style={themed($loadingOverlay)}
+              accessibilityRole="progressbar"
+              accessibilityLabel={t("recipeAiEditDialog:processing")}
+            >
+              <LoadingVisual size={126} />
               <Text tx="recipeAiEditDialog:processing" style={themed($loadingText)} />
             </View>
           ) : null}
@@ -376,7 +380,6 @@ const $loadingOverlay: ThemedStyle<ViewStyle> = (theme) => ({
     bottom: 0,
   } as ViewStyle),
   backgroundColor: theme.colors.background,
-  opacity: 0.92,
   borderRadius: theme.spacing.md,
   alignItems: "center",
   justifyContent: "center",

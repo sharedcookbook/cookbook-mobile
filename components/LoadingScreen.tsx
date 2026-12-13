@@ -1,7 +1,6 @@
-import { Image } from "expo-image"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ImageStyle, TextStyle, ViewStyle } from "react-native"
+import { TextStyle, View, ViewStyle } from "react-native"
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,72 +11,56 @@ import Animated, {
 import type { TxKeyPath } from "@/i18n"
 import { spacing } from "@/theme"
 
+import { LoadingVisual, pickLoadingVisual, type LoadingVisualKind } from "./LoadingVisual"
 import { Screen } from "./Screen"
 import { Text } from "./Text"
-
-const loadingImage = require("../assets/images/loading.webp")
 
 const MESSAGE_DURATION_MS = 5_000
 const MESSAGE_FADE_MS = 250
 const DOT_INTERVAL_MS = 450
 const MAX_DOTS = 3
 
-const FIRST_COOKING_MESSAGE: TxKeyPath = "loadingScreen:stillCooking"
-const OTHER_COOKING_MESSAGES: TxKeyPath[] = [
-  "loadingScreen:preheatingTheOven",
-  "loadingScreen:gatheringIngredients",
-  "loadingScreen:stirringThePot",
-  "loadingScreen:lettingItSimmer",
-  "loadingScreen:addingAPinchOfSalt",
-  "loadingScreen:tasteTesting",
-]
-const RANDOM_MESSAGE_COUNT = 2
-
-function shuffled<T>(items: T[]): T[] {
-  const copy = [...items]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
-}
-
-export interface LoadingScreenProps {
-  /**
-   * Fixed text to display before the animated dots. When omitted, a few
-   * cooking-themed messages rotate every few seconds. Either way, the text
-   * switches to a "taking a while" message once those messages have run out.
-   */
-  text?: string
+const VISUAL_COPY: Record<LoadingVisualKind, { active: TxKeyPath; hangTight: TxKeyPath }> = {
+  cooking: {
+    active: "loadingScreen:stillCooking",
+    hangTight: "loadingScreen:stillCookingHangTight",
+  },
+  timer: {
+    active: "loadingScreen:countingDown",
+    hangTight: "loadingScreen:countingDownHangTight",
+  },
+  toaster: {
+    active: "loadingScreen:stillToasting",
+    hangTight: "loadingScreen:stillToastingHangTight",
+  },
+  simmer: {
+    active: "loadingScreen:stillSimmering",
+    hangTight: "loadingScreen:stillSimmeringHangTight",
+  },
 }
 
 /**
- * A full-screen loading indicator with an animated image and typing dots.
+ * A full-screen loading indicator. One illustration is chosen at random, with
+ * a matching line and typing dots. After a short wait the line adds "hang tight".
  */
-export function LoadingScreen(props: LoadingScreenProps) {
+export function LoadingScreen() {
   const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
-  const [cookingMessages] = useState(() => [
-    FIRST_COOKING_MESSAGE,
-    ...shuffled(OTHER_COOKING_MESSAGES).slice(0, RANDOM_MESSAGE_COUNT),
-  ])
-  const [step, setStep] = useState(0)
+  const [visual] = useState(pickLoadingVisual)
+  const [hangTight, setHangTight] = useState(false)
   const [dotCount, setDotCount] = useState(1)
 
-  const isTakingAWhile = step >= cookingMessages.length
-  const targetText = isTakingAWhile
-    ? t("loadingScreen:takingAWhile")
-    : (props.text ?? t(cookingMessages[step]))
+  const copy = VISUAL_COPY[visual]
+  const targetText = t(hangTight ? copy.hangTight : copy.active)
   const [displayedText, setDisplayedText] = useState(targetText)
 
   const textOpacity = useSharedValue(1)
   const $textRowAnimated = useAnimatedStyle(() => ({ opacity: textOpacity.value }))
 
   useEffect(() => {
-    if (isTakingAWhile) return
-    const timer = setTimeout(() => setStep((s) => s + 1), MESSAGE_DURATION_MS)
+    const timer = setTimeout(() => setHangTight(true), MESSAGE_DURATION_MS)
     return () => clearTimeout(timer)
-  }, [step, isTakingAWhile])
+  }, [])
 
   if (reduceMotion && displayedText !== targetText) {
     setDisplayedText(targetText)
@@ -100,7 +83,9 @@ export function LoadingScreen(props: LoadingScreenProps) {
 
   return (
     <Screen style={$root} preset="fixed" contentContainerStyle={$container}>
-      <Image source={loadingImage} style={$image} contentFit="contain" autoplay={!reduceMotion} />
+      <View style={$visual}>
+        <LoadingVisual visual={visual} />
+      </View>
       <Animated.View style={[$textRow, $textRowAnimated]}>
         <Text preset="subheading" text={displayedText} />
         {Array.from({ length: MAX_DOTS }, (_, i) => (
@@ -126,9 +111,7 @@ const $container: ViewStyle = {
   alignItems: "center",
 }
 
-const $image: ImageStyle = {
-  width: 250,
-  height: 250,
+const $visual: ViewStyle = {
   marginBottom: spacing.lg,
 }
 

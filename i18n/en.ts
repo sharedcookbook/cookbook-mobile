@@ -16,13 +16,13 @@ const en = {
   },
   loadingScreen: {
     stillCooking: "Still cooking",
-    preheatingTheOven: "Preheating the oven",
-    gatheringIngredients: "Gathering ingredients",
-    stirringThePot: "Stirring the pot",
-    lettingItSimmer: "Letting it simmer",
-    addingAPinchOfSalt: "Adding a pinch of salt",
-    tasteTesting: "Taste testing",
-    takingAWhile: "Still simmering, hang tight",
+    stillCookingHangTight: "Still cooking, hang tight",
+    countingDown: "Counting down",
+    countingDownHangTight: "Counting down, hang tight",
+    stillToasting: "Still toasting",
+    stillToastingHangTight: "Still toasting, hang tight",
+    stillSimmering: "Still simmering",
+    stillSimmeringHangTight: "Still simmering, hang tight",
   },
   errors: {
     timeout: "The request timed out. Please try again.",
@@ -344,7 +344,6 @@ const en = {
     fabricEnabled: "Fabric Enabled",
     previewGettingStarted: "Preview getting started",
     previewLoadingScreen: "Preview loading screen",
-    previewSignInProgress: "Preview sign-in progress",
     tagLine:
       "Congratulations, you've got a very advanced React Native app template here.  Take advantage of this boilerplate!",
     reactotron: "Send to Reactotron",

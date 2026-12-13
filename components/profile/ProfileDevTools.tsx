@@ -35,16 +35,6 @@ export function ProfileDevTools({ userId }: { userId: string | undefined }) {
         onPress={() => router.push("/(logged-in)/recipe/loading-preview")}
       />
       <ListItem
-        tx="demoDebugScreen:previewSignInProgress"
-        bottomSeparator
-        onPress={() =>
-          router.push({
-            pathname: "/(logged-in)/recipe/loading-preview",
-            params: { variant: "signIn" },
-          })
-        }
-      />
-      <ListItem
         LeftComponent={
           <View>
             <Text preset="bold" tx="demoDebugScreen:appId" />

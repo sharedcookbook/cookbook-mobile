@@ -9,8 +9,8 @@ export type CircularProgressScreenProps = Pick<
 >
 
 /**
- * A full screen with a centered CircularProgress ring, for short waits where
- * the full LoadingScreen would feel heavier than the wait itself.
+ * A full screen with a centered progress ring, for short waits where the full
+ * LoadingScreen would feel heavier than the wait itself.
  */
 export function CircularProgressScreen(props: CircularProgressScreenProps) {
   return (

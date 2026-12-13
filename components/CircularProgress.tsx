@@ -1,6 +1,6 @@
 import type { ThemedStyle } from "@/theme"
 import { useThemedStyles } from "@/theme/useThemedStyles"
-import { useEffect} from "react"
+import { useEffect } from "react"
 import { View, ViewStyle } from "react-native"
 import Animated, {
   cancelAnimation,
@@ -12,12 +12,17 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated"
 
+/** Steady portion of the ring. The rest eases out before the cycle resets. */
+const FAST_FILL = 0.9
 /** Stop short of a closed ring so a finished cycle doesn't look like the work is done. */
-const CYCLE_FILL = 0.95
+const CYCLE_FILL = 0.97
+/** How long the last stretch takes when the request is still running. */
+const TAIL_MS = 6_000
 
 export interface CircularProgressProps {
   /**
-   * Time for one fill. The ring then clears and starts again, so a long wait
+   * Time to fill about the first 90% of the ring. The last stretch then eases
+   * out over several seconds. The ring clears and starts again, so a long wait
    * keeps moving instead of sitting near full.
    * @default 2500
    */
@@ -31,8 +36,9 @@ export interface CircularProgressProps {
 }
 
 /**
- * A ring that fills clockwise from the top, then resets and fills again until
- * it unmounts. Drawn with two clipped, rotating half rings so it needs no SVG.
+ * A ring that fills clockwise from the top. Most of it fills at a steady pace;
+ * the last stretch slows down, then the ring resets and fills again until it
+ * unmounts. Drawn with two clipped, rotating half rings so it needs no SVG.
  */
 export function CircularProgress({
   durationMs = 2_500,
@@ -40,14 +46,17 @@ export function CircularProgress({
   strokeWidth = 5,
   accessibilityLabel,
 }: CircularProgressProps) {
-  
   const progress = useSharedValue(0)
 
   useEffect(() => {
     progress.value = 0
     progress.value = withRepeat(
       withSequence(
-        withTiming(CYCLE_FILL, { duration: durationMs, easing: Easing.linear }),
+        withTiming(FAST_FILL, { duration: durationMs, easing: Easing.linear }),
+        withTiming(CYCLE_FILL, {
+          duration: TAIL_MS,
+          easing: Easing.out(Easing.quad),
+        }),
         // Snap empty. A timed return would play the ring backward between cycles.
         withTiming(0, { duration: 0 }),
       ),
@@ -112,8 +121,6 @@ export function CircularProgress({
   )
 }
 
-// #region Styles
-
 const $track: ThemedStyle<ViewStyle> = (theme) => ({
   position: "absolute",
   borderColor: theme.colors.tintInactive,
@@ -122,5 +129,3 @@ const $track: ThemedStyle<ViewStyle> = (theme) => ({
 const $fill: ThemedStyle<ViewStyle> = (theme) => ({
   borderColor: theme.colors.tint,
 })
-
-// #endregion
