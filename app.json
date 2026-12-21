@@ -2,13 +2,13 @@
   "expo": {
     "name": "Love to Cook",
     "slug": "cookbook-mobile",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/images/app-icon-all.png",
     "scheme": "cookbookmobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "buildNumber": "7",
+      "buildNumber": "8",
       "icon": "./assets/images/app-icon-all.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.cookbookmobile",
@@ -19,8 +19,6 @@
       "infoPlist": {
         "NSCameraUsageDescription": "$(PRODUCT_NAME) uses the camera to photograph a dish for a recipe or cookbook, or a printed recipe so its ingredients and steps can be imported. For example, take a picture of your lasagna and attach it to the lasagna recipe.",
         "NSPhotoLibraryUsageDescription": "$(PRODUCT_NAME) uses photos you choose to show a picture on a recipe or cookbook cover, and to import a recipe from a photo of a printed or handwritten recipe. For example, select a photo of chocolate cake to display on your chocolate cake recipe.",
-        "NSSpeechRecognitionUsageDescription": "$(PRODUCT_NAME) uses speech recognition to turn what you say into recipe text. For example, say “2 cups flour” and it is added as an ingredient.",
-        "NSMicrophoneUsageDescription": "$(PRODUCT_NAME) uses the microphone so you can dictate a recipe instead of typing it. For example, say the ingredients and steps for banana bread and they are added to the recipe.",
         "SKAdNetworkItems": [
           {
             "SKAdNetworkIdentifier": "v9wttpbfk9.skadnetwork"
@@ -82,7 +80,6 @@
       "package": "com.cookbookmobile",
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET"
       ],
       "blockedPermissions": [
@@ -114,12 +111,15 @@
       [
         "expo-camera",
         {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
           "cameraPermission": "$(PRODUCT_NAME) uses the camera to photograph a dish for a recipe or cookbook, or a printed recipe so its ingredients and steps can be imported. For example, take a picture of your lasagna and attach it to the lasagna recipe."
         }
       ],
       [
         "expo-image-picker",
         {
+          "microphonePermission": false,
           "photosPermission": "$(PRODUCT_NAME) uses photos you choose to show a picture on a recipe or cookbook cover, and to import a recipe from a photo of a printed or handwritten recipe. For example, select a photo of chocolate cake to display on your chocolate cake recipe.",
           "cameraPermission": "$(PRODUCT_NAME) uses the camera to photograph a dish for a recipe or cookbook, or a printed recipe so its ingredients and steps can be imported. For example, take a picture of your lasagna and attach it to the lasagna recipe."
         }
@@ -155,13 +155,6 @@
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.855003467457-0np16tdr82tqvulovp4mjsfmi2ulf84r"
-        }
-      ],
-      [
-        "expo-speech-recognition",
-        {
-          "microphonePermission": "$(PRODUCT_NAME) uses the microphone so you can dictate a recipe instead of typing it. For example, say the ingredients and steps for banana bread and they are added to the recipe.",
-          "speechRecognitionPermission": "$(PRODUCT_NAME) uses speech recognition to turn what you say into recipe text. For example, say “2 cups flour” and it is added as an ingredient."
         }
       ],
       [

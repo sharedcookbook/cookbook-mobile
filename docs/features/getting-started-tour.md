@@ -64,7 +64,7 @@ stateDiagram-v2
     state "Add a recipe" as recipe {
         r_choose : choose (first cookbook card)
         r_fab : fab (+ inside the cookbook)
-        r_options : options (Type it in)
+        r_options : options (Add a recipe)
         r_screen : screen (recipe form)
         r_choose --> r_fab
         r_fab --> r_options
@@ -84,8 +84,8 @@ stateDiagram-v2
 | Cookbooks tab      | `fab` (cookbook walk) or `choose` (others), via `cookbooksTabTourPhase` | Spotlight on the floating +, or on the first cookbook card        |
 | Add Cookbook       | `screen`                                                                | Light scrim over the form with Got it                             |
 | Cookbook detail    | `fab` (recipe) or `menu` (invite), via `cookbookDetailTourPhase`        | Spotlight on the + button, or a note pointing up at the ⋯ menu    |
-| Add Recipe options | `options`                                                               | Spotlight on "Type it in"                                         |
-| Add Recipe form    | `screen`                                                                | Light scrim over the form with Got it                             |
+| Add Recipe options | `options`                                                               | Spotlight on "Add a recipe"                                       |
+| Add Recipe form    | `screen`                                                                | Light scrim and Got it once the tray is closed and no AI request or replacement review is active                 |
 | Invite Friends     | `screen`                                                                | Spotlight on the share-link card with Got it. Email is outside it |
 
 ### Cookbook detail specifics
@@ -120,7 +120,7 @@ A step is done once the person actually does it, with or without a walk running.
 | Action                       | Where                                                                        | Notes                                                                                             |
 | ---------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Cookbook saved               | [cookbook/add.tsx](<../../app/(logged-in)/cookbook/add.tsx>)                 |                                                                                                   |
-| Recipe saved                 | [recipe/add.tsx](<../../app/(logged-in)/recipe/add.tsx>)                     | Link, photo, and voice imports all land in this form, so they count too                           |
+| Recipe saved                 | [recipe/add.tsx](<../../app/(logged-in)/recipe/add.tsx>)                     | Saving counts for manual entry and AI-assisted recipes                                       |
 | Email invite sent            | [invitation/add-email.tsx](<../../app/(logged-in)/invitation/add-email.tsx>) | Only when `invite()` returns `sent: true`. Unknown email, already invited, and errors don't count |
 | Invite link copied or shared | [invitation/add-link.tsx](<../../app/(logged-in)/invitation/add-link.tsx>)   | iOS reports a cancelled share sheet, which doesn't count. Android always reports shared           |
 

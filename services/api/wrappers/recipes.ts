@@ -9,10 +9,12 @@ import {
   toProblemFromError,
   toProblemFromResponse,
 } from "@/services/api/toApiResult"
+import { File } from "expo-file-system"
 import { SaveFormat, manipulateAsync } from "expo-image-manipulator"
 import { ImagePickerAsset } from "expo-image-picker"
 import { toUploadPart } from "@/services/api/wrappers/images"
 import * as SecureStore from "expo-secure-store"
+import { Platform } from "react-native"
 
 /** AI / video recipe imports often exceed the default 10s API client timeout. */
 const RECIPE_AI_IMPORT_TIMEOUT_MS = 35_000
@@ -223,20 +225,27 @@ export async function extractRecipeFromImage(
   const timeoutId = setTimeout(() => controller.abort(), RECIPE_AI_IMPORT_TIMEOUT_MS)
 
   try {
+    const isWeb = Platform.OS === "web"
     const jpeg = await manipulateAsync(image.uri, [], {
       compress: 0.8,
       format: SaveFormat.JPEG,
-      base64: true,
-    })
-    const part = await toUploadPart({
-      ...image,
-      uri: jpeg.uri,
-      base64: jpeg.base64 ?? undefined,
-      mimeType: "image/jpeg",
-      fileName: "image.jpg",
+      base64: isWeb,
     })
     const formData = new FormData()
-    formData.append("file", part.blob, part.filename)
+    if (isWeb) {
+      const part = await toUploadPart({
+        ...image,
+        uri: jpeg.uri,
+        base64: jpeg.base64 ?? undefined,
+        mimeType: "image/jpeg",
+        fileName: "image.jpg",
+      })
+      formData.append("file", part.blob, part.filename)
+    } else {
+      // Native fetch can read the JPEG file directly. Android cannot fetch a data URI.
+      const file = new File(jpeg.uri)
+      formData.append("file", file, "image.jpg")
+    }
 
     const accessToken = await SecureStore.getItemAsync("accessToken")
     const response = await fetch(`${baseUrl}/api/Recipes/parse-from-image`, {

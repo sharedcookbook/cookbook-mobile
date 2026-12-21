@@ -47,10 +47,10 @@ export function useCookbookDetailTour(
   }
 }
 
-export function useRecipeOptionsTour(manualRef: RefObject<View | null>) {
+export function useRecipeOptionsTour(addRecipeRef: RefObject<View | null>) {
   const tour = useGettingStartedTour()
   const active = tour?.step === "recipe" && tour.phase === "options"
-  const manualAnchor = useGuideAnchor(active, manualRef)
+  const addRecipeAnchor = useGuideAnchor(active, addRecipeRef)
 
   useFocusEffect(
     useCallback(() => {
@@ -58,7 +58,7 @@ export function useRecipeOptionsTour(manualRef: RefObject<View | null>) {
     }, []),
   )
 
-  return { active, manualAnchor, leaveTour: leaveGettingStartedTour }
+  return { active, addRecipeAnchor, leaveTour: leaveGettingStartedTour }
 }
 
 export function useAddRecipeTour() {

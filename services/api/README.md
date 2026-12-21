@@ -37,6 +37,11 @@ This reads from `../SharedCookbook/src/Web/wwwroot/api/specification.json` and w
 - **401 handling**: Client attempts token refresh via `POST /api/Users/refresh`, then retries the original request.
 - **Session expiry**: Call `api.setSessionExpiredCallback(callback)` during app setup (see `stores/setupApp.ts`). The callback is invoked when refresh fails.
 
+## Recipe drafting
+
+Website import and Apply use the shared client. Social link and recipe photo imports use direct fetch with the stored bearer token and therefore bypass the shared 401 refresh and retry. The import timeout is 35 seconds. Apply uses 45 seconds. Drafting responses fill the form. Saving uses the existing recipe create or update request. [Recipe wrappers](wrappers/recipes.ts)
+
 ## Multipart Endpoints
 
-`uploadImage` and `extractRecipeFromImage` use FormData with `bodySerializer` for multipart uploads. The spec uses `file` for single-file and `files` for multi-file; verify backend expects the key used.
+- `uploadImage` uses the shared OpenAPI client with a FormData body serializer and sends the `files` field.
+- `extractRecipeFromImage` converts the selection to JPEG and sends one multipart `file`. Native builds attach an Expo File directly. Web attaches a Blob. The API's upload limit is 10 MiB.

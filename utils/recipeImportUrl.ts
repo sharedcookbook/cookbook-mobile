@@ -41,3 +41,62 @@ function isYouTubeShort(host: string, pathname: string): boolean {
 function isYouTubeHost(host: string): boolean {
   return YOUTUBE_HOSTS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
 }
+
+export function findRecipeLinks(input: string) {
+  const seen = new Set<string>()
+  const matches = [
+    ...input.matchAll(
+      /\b(?:https?:[/]*|[a-z][a-z0-9+.-]*:\/\/)[^\s<>"“”]+|\bhttps?:\/\/?(?=\s|$)/gi,
+    ),
+  ]
+  const links = matches.flatMap(([token]) => {
+    let url = token
+    while (url.endsWith(")") && url.split(")").length > url.split("(").length) {
+      url = url.slice(0, -1)
+    }
+    if (!/[?#]/.test(url)) url = url.replace(/[.,;!?]+$/, "")
+
+    const web = /^https?:\/\/[^/]/i.test(url)
+    let parsed: URL | undefined
+    try {
+      if (web) parsed = new URL(url)
+    } catch {
+      // Keep malformed links visible instead of falling through to Apply.
+    }
+    const identity = parsed?.href ?? url
+    if (seen.has(identity)) return []
+    seen.add(identity)
+    const host = parsed?.hostname ?? ""
+    const service = ["instagram", "pinterest", "tiktok"].find(
+      (name) => host === name + ".com" || host.endsWith("." + name + ".com"),
+    )
+    const source = isYouTubeHost(host)
+      ? "youtube"
+      : host === "pin.it"
+        ? "pinterest"
+        : (service ?? "website")
+    return [
+      {
+        url,
+        identity,
+        source,
+        status: !/^https?:/i.test(url)
+          ? ("unsupported" as const)
+          : !parsed
+            ? ("invalid" as const)
+            : recipeUrlIsLongFormYouTube(url)
+              ? ("shortsOnly" as const)
+              : ("supported" as const),
+      },
+    ]
+  })
+  return {
+    links,
+    hasInstructions: /[\p{L}\p{N}]/u.test(
+      input.replaceAll(
+        /\b(?:https?:[/]*|[a-z][a-z0-9+.-]*:\/\/)[^\s<>"“”]+|\bhttps?:\/\/?(?=\s|$)/gi,
+        "",
+      ),
+    ),
+  }
+}

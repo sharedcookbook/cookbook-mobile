@@ -33,8 +33,6 @@ import {
   type ViewStyle,
 } from "react-native"
 
-const recipeLinkSites = require("@/assets/images/recipe-link-sites.png") as ImageSourcePropType
-
 type RecipeAddOption = {
   titleTx: TxKeyPath
   descriptionTx: TxKeyPath
@@ -47,7 +45,6 @@ type RecipeAddOption = {
 }
 
 export default function AddRecipeOptionsScreen() {
-  const { themed } = useAppTheme()
   const setSelectedById = useUiStore((s) => s.setSelectedCookbookId)
   const drafts = useUiStore((s) => s.drafts)
   const pruneEmptyDrafts = useUiStore((s) => s.pruneEmptyDrafts)
@@ -58,8 +55,12 @@ export default function AddRecipeOptionsScreen() {
   const ownMembership = useMembershipStore((s) => s.ownMembership)
   const loadedCookbookId = useMembershipStore((s) => s.loadedCookbookId)
   const { cookbooks, isListPending, listHasNextPage } = useCookbooksList()
-  const manualRef = useRef<View>(null)
-  const { active: showOptionsGuide, manualAnchor, leaveTour } = useRecipeOptionsTour(manualRef)
+  const addRecipeRef = useRef<View>(null)
+  const {
+    active: showOptionsGuide,
+    addRecipeAnchor,
+    leaveTour,
+  } = useRecipeOptionsTour(addRecipeRef)
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -96,14 +97,6 @@ export default function AddRecipeOptionsScreen() {
     pruneEmptyDrafts()
   }, [pruneEmptyDrafts])
 
-  const handlePremiumPress = (action: () => void) => {
-    if (isAtLimit) {
-      router.push("../recipe/paywall")
-      return
-    }
-    action()
-  }
-
   // Most recently saved draft with real in-progress content — surfaces "Continue Draft"
   const latestDraft = useMemo(() => {
     const pendingDrafts = drafts.filter((draft) => draftItemHasContent(draft))
@@ -122,28 +115,16 @@ export default function AddRecipeOptionsScreen() {
   const showCopyFromCookbook = !blockedAsViewer && !isListPending && hasAnotherCookbook
 
   const options = useMemo(() => {
+    const addNew: RecipeAddOption = {
+      titleTx: "recipeAddOptionsScreen:optionManual",
+      descriptionTx: "recipeAddOptionsScreen:optionManualDesc",
+      icon: "pen",
+      isPremium: false,
+      tourAnchor: true,
+      action: () => router.push({ pathname: "../recipe/add", params: { openAi: "1" } }),
+    }
     const baseOptions: RecipeAddOption[] = [
-      {
-        titleTx: "recipeLinkImport:title",
-        descriptionTx: "recipeLinkImport:summary",
-        image: recipeLinkSites,
-        isPremium: true,
-        action: () => router.push("../recipe/select-url"),
-      },
-      {
-        titleTx: "recipeAddOptionsScreen:optionFromPhoto",
-        descriptionTx: "recipeAddOptionsScreen:optionFromPhotoDesc",
-        icon: "camera" as IconTypes,
-        isPremium: true,
-        action: () => router.push("../recipe/add-photo"),
-      },
-      {
-        titleTx: "recipeAddOptionsScreen:optionFromVoice",
-        descriptionTx: "recipeAddOptionsScreen:optionFromVoiceDesc",
-        icon: "menu" as IconTypes,
-        isPremium: true,
-        action: () => router.push("../recipe/add-voice"),
-      },
+      ...(!blockedAsViewer ? [addNew] : []),
       ...(showCopyFromCookbook
         ? [
             {
@@ -155,14 +136,6 @@ export default function AddRecipeOptionsScreen() {
             },
           ]
         : []),
-      {
-        titleTx: "recipeAddOptionsScreen:optionManual",
-        descriptionTx: "recipeAddOptionsScreen:optionManualDesc",
-        icon: "pen" as IconTypes,
-        isPremium: false,
-        tourAnchor: true,
-        action: () => router.push("../recipe/add"),
-      },
     ]
 
     if (!latestDraft) return baseOptions
@@ -183,7 +156,7 @@ export default function AddRecipeOptionsScreen() {
     }
 
     return [...baseOptions, draftOption]
-  }, [setSelectedById, latestDraft, showCopyFromCookbook])
+  }, [setSelectedById, latestDraft, showCopyFromCookbook, blockedAsViewer])
 
   const $themedScreenContainer = useThemedStyles($screenContainer)
   const $themedList = useThemedStyles($list)
@@ -201,15 +174,9 @@ export default function AddRecipeOptionsScreen() {
             isPremium={option.isPremium && !isPro}
             showDraftBadge={option.showDraftBadge}
             isDisabled={option.isPremium && isAtLimit}
-            anchorRef={option.tourAnchor ? manualRef : undefined}
-            onAnchorLayout={option.tourAnchor ? manualAnchor.onLayout : undefined}
-            onPress={() => {
-              if (option.isPremium) {
-                handlePremiumPress(option.action)
-              } else {
-                option.action()
-              }
-            }}
+            anchorRef={option.tourAnchor ? addRecipeRef : undefined}
+            onAnchorLayout={option.tourAnchor ? addRecipeAnchor.onLayout : undefined}
+            onPress={option.action}
           />
         ))}
       </View>
@@ -226,7 +193,7 @@ export default function AddRecipeOptionsScreen() {
       {showOptionsGuide ? (
         <GettingStartedGuide
           messageTx="gettingStarted:guideRecipeOptions"
-          target={manualAnchor.target}
+          target={addRecipeAnchor.target}
           onClose={leaveTour}
         />
       ) : null}

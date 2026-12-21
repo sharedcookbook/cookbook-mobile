@@ -18,8 +18,8 @@ Conventions for a new component: `.cursor/skills/add-component/SKILL.md`. Themed
 | `Header` | Nav bar. Screens set it with `useHeader` from `@/utils/useHeader`. |
 | `Text`, `Button`, `TextField`, `ListItem`, `EmptyState`, `Card` | User-visible copy goes through `tx` / `*Tx`. |
 | `Icon` | `icon` is a key of the map in `Icon.tsx`. Add the asset and the key together. |
-| `LoadingScreen` | Blocking wait, including recipe import. |
+| `LoadingScreen` | Blocking wait for screens that require it. Recipe tray progress uses the assistant. |
 | `ItemNotFound` | Missing cookbook or recipe. |
-| `FloatingActionButton` | Bottom-right round button. New cookbook on Cookbooks, add recipe in a cookbook, AI edit in the recipe form. Defaults to an outlined plus sign; the AI button uses `variant="filled"`. |
+| `FloatingActionButton` | Bottom-right round button for adding a cookbook or opening recipe options. The recipe form uses `RecipeAiEditFab` from [RecipeAiEditDialog.tsx](recipe/RecipeAiEditDialog.tsx) for its draggable assistant. |
 
 UI that only one screen uses stays in that screen until a second caller needs it.

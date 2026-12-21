@@ -20,5 +20,6 @@ export function useInFlightAction() {
     }
   }, [])
 
-  return { isInFlight, run }
+  const isBusyNow = useCallback(() => inFlightRef.current, [])
+  return { isInFlight, isBusyNow, run }
 }

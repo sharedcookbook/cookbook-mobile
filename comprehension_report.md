@@ -1,0 +1,15 @@
+# EGM Stage 6 · Comprehension
+
+## What this proposes
+
+The mobile app opens a blank recipe form and expands an AI tray when someone chooses **Add a recipe**. The tray accepts typed or dictated text, a photo, or a pasted link, and sends one operation per submission, with photo taking priority over link and link taking priority over text. A prompt uses the live form values, while a source import returns a full draft and requires confirmation before replacing existing content. The tray opens on Edit, starts collapsed for existing recipes, drafts, and cookbook copies, and remains available at the weekly cap. During a request the form is inactive under a progress indicator, and failures restore the tray input so the person can retry before explicitly saving the recipe.
+
+## How the existing system works, per this document
+
+The mobile app currently offers separate link, photo, voice, and manual creation paths, with the import paths collecting input before opening the recipe form. Import mutations hand the generated recipe to the add screen through `recipeToAdd`, and the cookbook copy flow also uses that handoff. A separate AI dialog accepts editing prompts and includes dictation, and the backend can take a URL, an image, a transcript, or a prompt paired with recipe values. The app tracks its weekly allowance locally and currently gates entry through a paywall handler, while the API can enforce a daily limit separately.
+
+## Findings
+
+- **CO1 · Major.** **Detection, requests, and form updates** and **Detailed Implementation Plan**, lines 56, 125–126, 135–136. The plan says to extract HTTP and HTTPS URL candidates, show an error for a “recognizable invalid” link, and send the input as a prompt if no source is found. It never explains what qualifies as recognizable when a URL fails parsing, or how to distinguish that input from prose with no link. A reader cannot determine when malformed pasted input should stay in the tray for correction and when it should be sent to Apply.
+- **CO2 · Major.** **Processing feedback** and **Detailed Implementation Plan**, lines 73, 79–80, 121–124. The plan says a successful source result clears the entire composer and may then await confirmation. It also says to reject unusable results as errors, while the mutation counts each successful API response. For a response the form cannot use, the person could see failure, recover their input, and still lose a weekly use. The internal counting rule supports that reading, but the document does not explain how that outcome should be presented or verified.
+- **CO3 · Nit.** **Detailed Implementation Plan**, lines 123–126 and 148. “Apply” is understandable in context as the prompt operation, but the detailed plan introduces it alongside specific mutations and an existing character limit without identifying the hook symbol or explicitly equating it with the text-prompt operation earlier in the design. A direct definition at first use would let a project newcomer map the operation, mutation, and limit without inferring the connection.

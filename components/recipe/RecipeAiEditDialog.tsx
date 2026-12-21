@@ -1,411 +1,656 @@
 import { Button } from "@/components/Button"
-import { FloatingActionButton } from "@/components/FloatingActionButton"
 import { Icon } from "@/components/Icon"
-import { LoadingVisual } from "@/components/LoadingVisual"
 import { Text } from "@/components/Text"
 import { TextField } from "@/components/TextField"
-import { getSpeechRecognitionLocale } from "@/i18n/language"
+import { RecipeAssistant } from "@/components/recipe/RecipeAssistant"
+import type { RecipeAiTray } from "@/hooks/useRecipeAiTray"
 import type { ThemedStyle } from "@/theme"
 import { colors } from "@/theme"
 import { useAppTheme } from "@/theme/context"
-import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { Ionicons } from "@expo/vector-icons"
+import * as ImagePicker from "expo-image-picker"
+import { useIsFocused } from "expo-router/react-navigation"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
+  AccessibilityInfo,
   Image,
-  ImageStyle,
+  type ImageStyle,
   Keyboard,
-  type KeyboardEvent,
+  KeyboardAvoidingView,
+  type LayoutChangeEvent,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  TextStyle,
-  TouchableOpacity,
-  useWindowDimensions,
+  StyleSheet,
+  type TextInput,
+  type TextStyle,
   View,
-  ViewStyle,
+  type ViewStyle,
 } from "react-native"
+import { Gesture, GestureDetector } from "react-native-gesture-handler"
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-export interface RecipeAiEditDialogProps {
-  visible: boolean
-  isLoading: boolean
-  errorMsg?: string
-  onDismiss: () => void
-  onApply: (prompt: string) => void
-}
+const restingAssistantSize = 70
+const assistantControlWidth = 56
+const noticeGap = 6
 
-export function RecipeAiEditDialog({
-  visible,
-  isLoading,
-  errorMsg,
-  onDismiss,
-  onApply,
-}: RecipeAiEditDialogProps) {
+export function RecipeAiEditDialog({ tray }: { tray: RecipeAiTray }) {
   const { themed, theme } = useAppTheme()
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
-  const { height: windowHeight } = useWindowDimensions()
-  const [keyboardOverlap, setKeyboardOverlap] = useState(0)
-  const keyboardHeight = visible ? keyboardOverlap : 0
-
-  const [prompt, setPrompt] = useState("")
-  const [isRecording, setIsRecording] = useState(false)
-  const [speechError, setSpeechError] = useState("")
-
-  const isRecordingRef = useRef(false)
-  const isAbortingRef = useRef(false)
-  const finalTranscriptRef = useRef("")
-  const promptRef = useRef("")
-
-  const updatePrompt = useCallback((value: string) => {
-    promptRef.current = value
-    setPrompt(value)
+  const { bottom } = useSafeAreaInsets()
+  const focused = useIsFocused()
+  const active = focused && tray.phase === "input"
+  const promptInput = useRef<TextInput>(null)
+  const session = useRef<symbol | null>(null)
+  const pickerBusy = useRef(false)
+  const [pickingPhoto, setPickingPhoto] = useState(false)
+  const [photoError, setPhotoError] = useState("")
+  const [menu, setMenu] = useState<"photo" | "links" | null>(null)
+  const invalidate = useCallback(() => {
+    session.current = null
+    pickerBusy.current = false
+    setPickingPhoto(false)
+    setPhotoError("")
+    setMenu(null)
   }, [])
 
   useEffect(() => {
-    if (!visible) return
+    if (!active) return
+    session.current = Symbol()
+    return invalidate
+  }, [active, invalidate])
 
-    const onFrame = (event: KeyboardEvent) => {
-      const overlap =
-        Platform.OS === "ios"
-          ? windowHeight - event.endCoordinates.screenY
-          : event.endCoordinates.height
-      setKeyboardOverlap(Math.max(0, overlap))
+  const pick = async (camera: boolean) => {
+    setMenu(null)
+    const token = session.current
+    if (!token || pickerBusy.current) return
+    pickerBusy.current = true
+    setPickingPhoto(true)
+    setPhotoError("")
+    try {
+      const permission = camera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync()
+      if (token !== session.current || !tray.acceptsPhoto()) return
+      if (!permission.granted) {
+        setPhotoError(
+          t(
+            camera
+              ? "recipeAddPhotoScreen:cameraPermissionDenied"
+              : "recipeAddPhotoScreen:cameraRollPermissionDenied",
+          ),
+        )
+        return
+      }
+      const result = await (camera
+        ? ImagePicker.launchCameraAsync({ mediaTypes: ["images"] })
+        : ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: false,
+          }))
+      if (token === session.current && tray.acceptsPhoto() && !result.canceled && result.assets[0])
+        tray.setPhoto(result.assets[0])
+    } catch {
+      if (token === session.current && tray.acceptsPhoto())
+        setPhotoError(t("recipeAiEditDialog:parseFailed"))
+    } finally {
+      if (token === session.current && tray.acceptsPhoto()) {
+        pickerBusy.current = false
+        setPickingPhoto(false)
+      }
     }
-    const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow"
-    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide"
-    const showSub = Keyboard.addListener(showEvent, onFrame)
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOverlap(0))
-    return () => {
-      showSub.remove()
-      hideSub.remove()
-    }
-  }, [visible, windowHeight])
-
-  useEffect(() => {
-    if (!isLoading) return
-    Keyboard.dismiss()
-  }, [isLoading])
-
-  useEffect(() => {
-    // Drop the recipe form keyboard before this sheet takes over, so both are not up at once.
-    Keyboard.dismiss()
-    if (visible) return
-    const timer = setTimeout(() => {
-      updatePrompt("")
-      finalTranscriptRef.current = ""
-      setSpeechError("")
-      setIsRecording(false)
-      isRecordingRef.current = false
-      isAbortingRef.current = true
-      ExpoSpeechRecognitionModule.abort()
-    }, 0)
-    return () => clearTimeout(timer)
-  }, [visible, updatePrompt])
-
-  useSpeechRecognitionEvent("result", (event) => {
-    const segment = event.results[0]?.transcript ?? ""
-    const combined = [finalTranscriptRef.current, segment].filter(Boolean).join(" ")
-    if (event.isFinal) {
-      finalTranscriptRef.current = combined
-    }
-    updatePrompt(combined)
-  })
-
-  useSpeechRecognitionEvent("end", () => {
-    if (isRecordingRef.current) {
-      isRecordingRef.current = false
-      setIsRecording(false)
-    }
-  })
-
-  useSpeechRecognitionEvent("error", (event) => {
-    if (isAbortingRef.current) {
-      isAbortingRef.current = false
-      return
-    }
-    setSpeechError(event.message ?? t("recipeAiEditDialog:unknownError"))
-    isRecordingRef.current = false
-    setIsRecording(false)
-  })
-
-  const handleStartListening = async () => {
-    setSpeechError("")
-    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync()
-    if (!granted) {
-      setSpeechError(t("recipeAiEditDialog:microphonePermissionDenied"))
-      return
-    }
-
-    isRecordingRef.current = true
-    setIsRecording(true)
-    finalTranscriptRef.current = promptRef.current.trim()
-    ExpoSpeechRecognitionModule.start({
-      lang: getSpeechRecognitionLocale(),
-      interimResults: true,
-      continuous: true,
-    })
   }
 
-  const handleStopListening = () => {
-    isRecordingRef.current = false
-    setIsRecording(false)
-    ExpoSpeechRecognitionModule.stop()
+  const submit = (asText = false) => {
+    if (pickerBusy.current) return
+    void tray.submit(asText)
   }
-
-  const displayError = errorMsg || speechError
-  const keyboardLift = keyboardHeight > 0 ? keyboardHeight : insets.bottom
-  const maxDialogHeight = Math.max(220, windowHeight - keyboardLift - insets.top - theme.spacing.lg)
-
-  const dismiss = () => {
+  const close = () => {
+    invalidate()
     Keyboard.dismiss()
-    onDismiss()
+    tray.close()
   }
+  const confirming = tray.phase === "confirm"
+  const length = tray.prompt.trim().length
+  const importLink = !tray.photo && tray.links.length > 0
+  const visibleLink = importLink ? (tray.chosen ?? tray.links[0]) : undefined
+  const showLinkMenu = tray.links.length > 1 || tray.hasInstructions
+  const blocked =
+    pickingPhoto ||
+    (!tray.photo && (importLink ? tray.chosen?.status !== "supported" : !length || length > 2000))
+  const actionLabel = tray.photo
+    ? "recipeAiEditDialog:importPhoto"
+    : importLink
+      ? "recipeAiEditDialog:importLink"
+      : "recipeAiEditDialog:applyButton"
+  const invalidLink = tray.chosen && tray.chosen.status !== "supported" ? tray.chosen.status : null
+  const greeting = !photoError && !tray.error
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss}>
-      <Pressable style={themed($overlay)} onPress={dismiss}>
+    <Modal
+      visible={focused && (tray.phase === "input" || confirming)}
+      transparent
+      animationType="fade"
+      onRequestClose={confirming ? tray.decline : close}
+      onShow={() => {
+        if (active) promptInput.current?.focus()
+      }}
+    >
+      <KeyboardAvoidingView
+        style={$overlay}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
         <Pressable
-          style={[
-            themed($dialog),
-            {
-              marginBottom: keyboardLift + theme.spacing.md,
-              maxHeight: maxDialogHeight,
-            },
-          ]}
-          onPress={(e) => e.stopPropagation()}
+          style={StyleSheet.absoluteFill}
+          onPress={confirming ? tray.decline : close}
+          accessible={false}
+        />
+        <View
+          style={[themed($sheet), { marginBottom: Math.max(bottom, 8) }]}
+          accessibilityViewIsModal
+          onAccessibilityEscape={confirming ? tray.decline : close}
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-            automaticallyAdjustKeyboardInsets={false}
             bounces={false}
-            contentContainerStyle={themed($dialogContent)}
-            style={{ maxHeight: maxDialogHeight }}
+            contentContainerStyle={themed($sheetContent)}
           >
-            <Text tx="recipeAiEditDialog:title" preset="subheading" style={themed($title)} />
-            <Text tx="recipeAiEditDialog:subtitle" style={themed($subtitle)} />
+            {confirming ? (
+              <>
+                <View style={themed($assistantLine)}>
+                  <RecipeAssistant size={34} animate={false} />
+                  <Text tx="recipeAiEditDialog:replaceTitle" style={$spacer} />
+                </View>
+                <Button tx="recipeAiEditDialog:keepRecipe" onPress={tray.decline} />
+                <Button
+                  tx="recipeAiEditDialog:replaceRecipe"
+                  preset="filled"
+                  onPress={tray.accept}
+                />
+              </>
+            ) : (
+              <>
+                <View style={themed($assistantLine)}>
+                  <RecipeAssistant
+                    size={40}
+                    pose={greeting ? "writing" : "resting"}
+                    animate={greeting}
+                  />
+                  <Text
+                    text={photoError || undefined}
+                    tx={
+                      photoError
+                        ? undefined
+                        : tray.error
+                          ? `recipeAiEditDialog:${tray.error}`
+                          : "recipeAiEditDialog:assistantGreeting"
+                    }
+                    size="sm"
+                    style={[$spacer, (photoError || tray.error) && themed($errorText)]}
+                    accessibilityLiveRegion="polite"
+                  />
+                </View>
+                <View style={themed($composer)}>
+                  <View>
+                    <TextField
+                      ref={promptInput}
+                      value={tray.prompt}
+                      onChangeText={tray.setPrompt}
+                      multiline
+                      placeholderTx="recipeAiEditDialog:placeholder"
+                      editable={!pickingPhoto}
+                      autoFocus
+                      accessibilityLabel={t("recipeAiEditDialog:placeholder")}
+                      style={[$promptInput, visibleLink && $promptWithLink]}
+                      inputWrapperStyle={$inputWrapper}
+                    />
+                    {visibleLink ? (
+                      <Pressable
+                        style={$sourceIndicator}
+                        accessibilityRole={showLinkMenu ? "button" : "image"}
+                        accessibilityLabel={
+                          showLinkMenu
+                            ? t("recipeAiEditDialog:linkOptions")
+                            : t(
+                                `recipeAiEditDialog:${visibleLink.status === "supported" ? visibleLink.source : visibleLink.status}`,
+                              )
+                        }
+                        onPress={
+                          showLinkMenu
+                            ? () => setMenu(menu === "links" ? null : "links")
+                            : undefined
+                        }
+                      >
+                        <SourceGlyph source={visibleLink.source} />
+                        {showLinkMenu ? (
+                          <Ionicons name="chevron-down" size={10} color={theme.colors.textDim} />
+                        ) : null}
+                      </Pressable>
+                    ) : null}
+                  </View>
 
-            <TextField
-              value={prompt}
-              onChangeText={updatePrompt}
-              multiline
-              placeholderTx="recipeAiEditDialog:placeholder"
-              style={themed($promptInput)}
-              inputWrapperStyle={themed($promptInputWrapper)}
-              editable={!isLoading}
-            />
+                  <View style={$toolbar}>
+                    <Pressable
+                      style={$tool}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("recipeAiEditDialog:attachPhoto")}
+                      accessibilityState={{
+                        disabled: pickingPhoto,
+                        expanded: menu === "photo",
+                      }}
+                      disabled={pickingPhoto}
+                      onPress={() => setMenu(menu === "photo" ? null : "photo")}
+                    >
+                      <Icon icon="camera" size={19} color={theme.colors.textDim} />
+                    </Pressable>
+                    {tray.photo ? (
+                      <Pressable
+                        style={$tool}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("recipeAiEditDialog:removePhoto")}
+                        disabled={pickingPhoto}
+                        onPress={() => tray.setPhoto(null)}
+                      >
+                        <Image source={{ uri: tray.photo.uri }} style={$thumbnail} />
+                        <View style={themed($removeBadge)}>
+                          <Ionicons name="close" size={10} color={theme.colors.text} />
+                        </View>
+                      </Pressable>
+                    ) : null}
+                    <View style={$spacer} />
+                    <Pressable
+                      style={[themed($send), blocked && $sendDisabled]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(actionLabel)}
+                      accessibilityHint={
+                        tray.photo && length
+                          ? t("recipeAiEditDialog:photoOnly")
+                          : importLink && tray.hasInstructions
+                            ? t("recipeAiEditDialog:linkOnly")
+                            : undefined
+                      }
+                      accessibilityState={{ disabled: blocked }}
+                      hitSlop={5}
+                      disabled={blocked}
+                      onPress={() => submit()}
+                    >
+                      <Ionicons name="arrow-up" size={20} color={colors.palette.neutral100} />
+                    </Pressable>
+                  </View>
+                </View>
 
-            <View style={themed($micRow)}>
-              <TouchableOpacity
-                onPress={isRecording ? handleStopListening : handleStartListening}
-                disabled={isLoading}
-                style={[themed($micButton), isRecording && themed($micButtonActive)]}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  isRecording
-                    ? t("recipeAiEditDialog:stopListening")
-                    : t("recipeAiEditDialog:startListening")
-                }
-              >
-                <Text text="🎙" style={$micEmoji} />
-              </TouchableOpacity>
-              <Text
-                text={
-                  isRecording
-                    ? t("recipeAiEditDialog:listening")
-                    : t("recipeAiEditDialog:tapToSpeak")
-                }
-                style={themed($micHint)}
-              />
-            </View>
+                {menu === "photo" ? (
+                  <View style={themed($menu)}>
+                    <Pressable
+                      style={$menuRow}
+                      accessibilityRole="button"
+                      onPress={() => pick(true)}
+                    >
+                      <Ionicons name="camera-outline" size={18} color={theme.colors.textDim} />
+                      <Text tx="recipeAddPhotoScreen:takePhoto" size="sm" />
+                    </Pressable>
+                    <Pressable
+                      style={$menuRow}
+                      accessibilityRole="button"
+                      onPress={() => pick(false)}
+                    >
+                      <Ionicons name="images-outline" size={18} color={theme.colors.textDim} />
+                      <Text tx="recipeAddPhotoScreen:selectFromRoll" size="sm" />
+                    </Pressable>
+                  </View>
+                ) : null}
 
-            {displayError ? <Text text={displayError} style={themed($errorText)} /> : null}
+                {menu === "links" && importLink ? (
+                  <View style={themed($menu)}>
+                    {tray.links.length > 1
+                      ? tray.links.map((link) => (
+                          <Pressable
+                            key={link.identity}
+                            style={$menuRow}
+                            accessibilityRole="button"
+                            accessibilityState={{
+                              selected: tray.chosen?.identity === link.identity,
+                              disabled: link.status !== "supported",
+                            }}
+                            disabled={link.status !== "supported"}
+                            onPress={() => {
+                              tray.select(link.identity)
+                              setMenu(null)
+                            }}
+                          >
+                            <SourceGlyph source={link.source} />
+                            <Text
+                              text={
+                                link.status === "supported"
+                                  ? link.url
+                                  : t(`recipeAiEditDialog:${link.status}`)
+                              }
+                              size="xs"
+                              numberOfLines={1}
+                              style={$spacer}
+                            />
+                            {tray.chosen?.identity === link.identity ? (
+                              <Ionicons name="checkmark" size={16} color={theme.colors.tint} />
+                            ) : null}
+                          </Pressable>
+                        ))
+                      : null}
+                    {tray.hasInstructions ? (
+                      <Pressable
+                        style={$menuRow}
+                        accessibilityRole="button"
+                        accessibilityHint={t("recipeAiEditDialog:linkNotOpened")}
+                        disabled={pickingPhoto || length > 2000}
+                        onPress={() => submit(true)}
+                      >
+                        <Ionicons name="text-outline" size={18} color={theme.colors.textDim} />
+                        <View style={$spacer}>
+                          <Text tx="recipeAiEditDialog:sendAsText" size="sm" />
+                          <Text
+                            tx="recipeAiEditDialog:linkNotOpened"
+                            size="xxs"
+                            style={themed($hint)}
+                          />
+                        </View>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
 
-            <View style={themed($actions)}>
-              <Button
-                tx="recipeAiEditDialog:cancelButton"
-                preset="default"
-                style={themed($actionButton)}
-                onPress={dismiss}
-                disabled={isLoading}
-              />
-              <Button
-                tx="recipeAiEditDialog:applyButton"
-                preset="filled"
-                style={themed($actionButton)}
-                onPress={() => onApply(prompt.trim())}
-                disabled={isLoading || !prompt.trim()}
-              />
-            </View>
+                {invalidLink ? (
+                  <Text
+                    tx={`recipeAiEditDialog:${invalidLink}`}
+                    size="xs"
+                    style={themed($errorText)}
+                  />
+                ) : null}
+                {length > 2000 ? (
+                  <Text
+                    tx="recipeAiEditDialog:tooLong"
+                    txOptions={{ count: length, excess: length - 2000 }}
+                    size="xs"
+                    style={themed($hint)}
+                  />
+                ) : null}
+                {tray.photo && length ? (
+                  <Text tx="recipeAiEditDialog:photoOnly" size="xxs" style={themed($hint)} />
+                ) : null}
+                {importLink && tray.hasInstructions && !invalidLink ? (
+                  <Text tx="recipeAiEditDialog:linkOnly" size="xxs" style={themed($hint)} />
+                ) : null}
+                {tray.error === "spent" ? (
+                  <Button tx="recipeAiEditDialog:upgrade" onPress={tray.upgrade} />
+                ) : null}
+              </>
+            )}
           </ScrollView>
-
-          {isLoading ? (
-            <View
-              style={themed($loadingOverlay)}
-              accessibilityRole="progressbar"
-              accessibilityLabel={t("recipeAiEditDialog:processing")}
-            >
-              <LoadingVisual size={126} />
-              <Text tx="recipeAiEditDialog:processing" style={themed($loadingText)} />
-            </View>
-          ) : null}
-        </Pressable>
-      </Pressable>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
 
-interface RecipeAiEditFabProps {
-  onPress: () => void
-  showLock: boolean
-  disabled?: boolean
-}
+const sourceImages = {
+  instagram: require("@/assets/images/instagram.png"),
+  pinterest: require("@/assets/images/pinterest.png"),
+  tiktok: require("@/assets/images/tiktok.png"),
+  youtube: require("@/assets/images/youtube-shorts.png"),
+} as const
 
-export function RecipeAiEditFab({ onPress, showLock, disabled }: RecipeAiEditFabProps) {
-  const { themed } = useAppTheme()
-  const { t } = useTranslation()
-
-  return (
-    <FloatingActionButton
-      onPress={onPress}
-      disabled={disabled}
-      variant="filled"
-      accessibilityLabel={t("recipeAiEditDialog:fabAccessibilityLabel")}
-    >
-      <Image source={require("@/assets/icons/ai.png")} style={$fabIcon} />
-      {showLock ? (
-        <View style={themed($fabLockBadge)}>
-          <Icon icon="lock" size={10} color={colors.palette.accent500} />
-        </View>
-      ) : null}
-    </FloatingActionButton>
+function SourceGlyph({ source }: { source: string }) {
+  const image = sourceImages[source as keyof typeof sourceImages]
+  const { theme } = useAppTheme()
+  return image ? (
+    <Image source={image} resizeMode="contain" style={$sourceGlyph} />
+  ) : (
+    <Icon icon="web" size={16} color={theme.colors.textDim} />
   )
 }
 
-const $overlay: ThemedStyle<ViewStyle> = (theme) => ({
+export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
+  const { themed, theme } = useAppTheme()
+  const insets = useSafeAreaInsets()
+  const { t } = useTranslation()
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const [restingPosition, setRestingPosition] = useState({ x: 0, y: 0 })
+  const position = useSharedValue({ x: 0, y: 0 })
+  const dragStart = useSharedValue({ x: 0, y: 0 })
+  const margin = theme.spacing.lg
+  const left = insets.left + margin
+  const right = insets.right + margin
+  const bottom = insets.bottom + margin
+  const minX = Math.min(0, left + right + assistantControlWidth - viewport.width)
+  const minY = Math.min(0, margin + bottom + restingAssistantSize - viewport.height)
+  const noticeWidth = Math.min(96, Math.max(0, viewport.width - left - right))
+  const measureViewport = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    setViewport({ width: layout.width, height: layout.height })
+  }, [])
+
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .minDistance(6)
+        .maxPointers(1)
+        .cancelsTouchesInView(true)
+        .onStart(() => {
+          dragStart.set({
+            x: Math.max(minX, position.value.x),
+            y: Math.max(minY, position.value.y),
+          })
+        })
+        .onUpdate(({ translationX, translationY }) => {
+          position.set({
+            x: Math.min(0, Math.max(minX, dragStart.value.x + translationX)),
+            y: Math.min(0, Math.max(minY, dragStart.value.y + translationY)),
+          })
+        })
+        .onEnd(() => {
+          runOnJS(setRestingPosition)(position.value)
+        }),
+    [dragStart, minX, minY, position],
+  )
+  const $position = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: Math.max(minX, position.value.x) },
+      { translateY: Math.max(minY, position.value.y) },
+    ],
+  }))
+  const assistantCenter =
+    viewport.width - right - assistantControlWidth / 2 + Math.max(minX, restingPosition.x)
+  const assistantBottom = bottom - Math.max(minY, restingPosition.y)
+  const noticeLeft = Math.max(
+    left,
+    Math.min(viewport.width - right - noticeWidth, assistantCenter - noticeWidth / 2),
+  )
+  const noticeAbove = viewport.height - assistantBottom - restingAssistantSize > 58 + margin
+  const working = tray.phase === "working"
+  const review = tray.phase === "review"
+  useEffect(() => {
+    if (Platform.OS === "ios" && tray.justApplied) {
+      AccessibilityInfo.announceForAccessibility(t("recipeAiEditDialog:assistantApplied"))
+    }
+  }, [t, tray.justApplied])
+  const label = t(
+    working
+      ? "recipeAiEditDialog:processing"
+      : review
+        ? "recipeAiEditDialog:reviewResult"
+        : "recipeAiEditDialog:fabAccessibilityLabel",
+  )
+  return (
+    <View
+      style={[$assistantOverlay, StyleSheet.absoluteFill]}
+      pointerEvents="box-none"
+      onLayout={measureViewport}
+    >
+      {!tray.formBlocked && tray.justApplied && noticeWidth > 0 ? (
+        <View
+          style={[
+            $noticeDock,
+            {
+              left: noticeLeft,
+              width: noticeWidth,
+              ...(noticeAbove
+                ? { bottom: assistantBottom + restingAssistantSize + noticeGap }
+                : { top: viewport.height - assistantBottom + noticeGap }),
+            },
+          ]}
+          pointerEvents="none"
+        >
+          <Text
+            tx="recipeAiEditDialog:assistantApplied"
+            size="sm"
+            style={themed($assistantNotice)}
+            accessibilityLiveRegion="polite"
+          />
+        </View>
+      ) : null}
+      {tray.formBlocked ? null : (
+        <GestureDetector gesture={drag}>
+          <Animated.View
+            style={[$assistantCorner, { bottom, right }, $position]}
+            collapsable={false}
+          >
+            {working ? (
+              <View
+                style={$assistantControl}
+                accessible
+                accessibilityLabel={label}
+                accessibilityRole="progressbar"
+                accessibilityState={{ busy: true }}
+              >
+                <RecipeAssistant size={68} pose="thinking" />
+              </View>
+            ) : (
+              <Pressable
+                style={$assistantControl}
+                onPress={tray.open}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                hitSlop={4}
+              >
+                <RecipeAssistant size={restingAssistantSize} />
+                {review ? <View style={themed($resultDot)} /> : null}
+              </Pressable>
+            )}
+          </Animated.View>
+        </GestureDetector>
+      )}
+    </View>
+  )
+}
+
+const $overlay: ViewStyle = {
   flex: 1,
-  backgroundColor: "rgba(0,0,0,0.45)",
   justifyContent: "flex-end",
-  paddingHorizontal: theme.spacing.md,
-})
-
-const $dialog: ThemedStyle<ViewStyle> = (theme) => ({
-  backgroundColor: theme.colors.background,
-  borderRadius: theme.spacing.md,
-  maxHeight: "85%",
-  overflow: "hidden",
-})
-
-const $dialogContent: ThemedStyle<ViewStyle> = (theme) => ({
-  padding: theme.spacing.lg,
-  gap: theme.spacing.sm,
-})
-
-const $title: ThemedStyle<TextStyle> = () => ({
-  textAlign: "center",
-})
-
-const $subtitle: ThemedStyle<TextStyle> = (theme) => ({
-  color: theme.colors.textDim,
-  textAlign: "center",
-  marginBottom: theme.spacing.xs,
-})
-
-const $promptInput: ThemedStyle<TextStyle> = () => ({
-  minHeight: 120,
-  textAlignVertical: "top",
-})
-
-const $promptInputWrapper: ThemedStyle<ViewStyle> = (theme) => ({
-  backgroundColor: theme.colors.backgroundDim,
-})
-
-const $micRow: ThemedStyle<ViewStyle> = (theme) => ({
-  flexDirection: "row",
-  alignItems: "center",
-  gap: theme.spacing.sm,
-})
-
-const $micButton: ThemedStyle<ViewStyle> = (theme) => ({
-  width: 44,
-  height: 44,
+  backgroundColor: "rgba(0,0,0,0.18)",
+}
+const $sheet: ThemedStyle<ViewStyle> = (theme) => ({
+  marginHorizontal: theme.spacing.sm,
   borderRadius: 22,
+  maxHeight: "76%",
+  backgroundColor: theme.colors.background,
+})
+const $sheetContent: ThemedStyle<ViewStyle> = (theme) => ({
+  padding: theme.spacing.xs,
+  gap: theme.spacing.xxs,
+})
+const $composer: ThemedStyle<ViewStyle> = (theme) => ({
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: theme.colors.separator,
   backgroundColor: theme.colors.backgroundDim,
+  borderRadius: 17,
+})
+const $inputWrapper: ViewStyle = { borderWidth: 0, backgroundColor: "transparent", minHeight: 100 }
+const $promptInput: TextStyle = { minHeight: 100, maxHeight: 134, textAlignVertical: "top" }
+const $promptWithLink: TextStyle = { paddingEnd: 38 }
+const $sourceIndicator: ViewStyle = {
+  position: "absolute",
+  top: 3,
+  end: 4,
+  height: 40,
+  minWidth: 36,
   alignItems: "center",
   justifyContent: "center",
-  borderWidth: 1,
-  borderColor: theme.colors.separator,
-})
-
-const $micButtonActive: ThemedStyle<ViewStyle> = (theme) => ({
-  backgroundColor: theme.colors.tint,
-  borderColor: theme.colors.tint,
-})
-
-const $micEmoji: TextStyle = {
-  fontSize: 22,
-  lineHeight: 26,
-  includeFontPadding: false,
+  gap: 2,
+  flexDirection: "row",
+  opacity: 0.8,
 }
-
-const $micHint: ThemedStyle<TextStyle> = (theme) => ({
-  flex: 1,
-  color: theme.colors.textDim,
+const $sourceGlyph: ImageStyle = { width: 16, height: 16 }
+const $toolbar: ViewStyle = {
+  flexDirection: "row",
+  alignItems: "center",
+  paddingHorizontal: 6,
+  paddingBottom: 4,
+}
+const $tool: ViewStyle = { width: 44, height: 44, alignItems: "center", justifyContent: "center" }
+const $spacer: ViewStyle = { flex: 1 }
+const $thumbnail: ImageStyle = { width: 28, height: 28, borderRadius: 6 }
+const $removeBadge: ThemedStyle<ViewStyle> = (theme) => ({
+  position: "absolute",
+  top: 3,
+  end: 3,
+  borderRadius: 7,
+  width: 14,
+  height: 14,
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: theme.colors.background,
 })
-
-const $errorText: ThemedStyle<TextStyle> = (theme) => ({
-  color: theme.colors.error,
+const $send: ThemedStyle<ViewStyle> = (theme) => ({
+  width: 36,
+  height: 36,
+  borderRadius: 18,
+  backgroundColor: theme.colors.tint,
+  justifyContent: "center",
+  alignItems: "center",
+})
+const $sendDisabled: ViewStyle = { opacity: 0.35 }
+const $menu: ThemedStyle<ViewStyle> = (theme) => ({
+  backgroundColor: theme.colors.backgroundDim,
+  borderRadius: 12,
+  paddingHorizontal: theme.spacing.sm,
+})
+const $menuRow: ViewStyle = { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 9 }
+const $hint: ThemedStyle<TextStyle> = (theme) => ({ color: theme.colors.textDim })
+const $errorText: ThemedStyle<TextStyle> = (theme) => ({ color: theme.colors.error })
+const $assistantLine: ThemedStyle<ViewStyle> = ({ spacing }) => ({
+  flexDirection: "row",
+  alignItems: "center",
+  gap: spacing.xs,
+  paddingHorizontal: spacing.xs,
+  paddingBottom: spacing.xxs,
+})
+const $assistantOverlay: ViewStyle = { zIndex: 10 }
+const $assistantCorner: ViewStyle = { position: "absolute" }
+const $assistantControl: ViewStyle = {
+  width: assistantControlWidth,
+  height: restingAssistantSize,
+  alignItems: "center",
+  justifyContent: "flex-end",
+}
+const $noticeDock: ViewStyle = { position: "absolute" }
+const $assistantNotice: ThemedStyle<TextStyle> = ({ colors, spacing }) => ({
+  color: colors.text,
+  backgroundColor: colors.background,
+  borderColor: colors.separator,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderRadius: 12,
+  paddingHorizontal: spacing.sm,
+  paddingVertical: spacing.xs,
   textAlign: "center",
 })
-
-const $actions: ThemedStyle<ViewStyle> = (theme) => ({
-  flexDirection: "row",
-  gap: theme.spacing.sm,
-  marginTop: theme.spacing.sm,
-})
-
-const $actionButton: ThemedStyle<ViewStyle> = () => ({
-  flex: 1,
-})
-
-const $loadingOverlay: ThemedStyle<ViewStyle> = (theme) => ({
-  ...({
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  } as ViewStyle),
-  backgroundColor: theme.colors.background,
-  borderRadius: theme.spacing.md,
-  alignItems: "center",
-  justifyContent: "center",
-  gap: theme.spacing.md,
-})
-
-const $loadingText: ThemedStyle<TextStyle> = (theme) => ({
-  color: theme.colors.textDim,
-})
-
-const $fabIcon: ImageStyle = {
-  width: 28,
-  height: 28,
-  tintColor: colors.palette.neutral100,
-}
-
-const $fabLockBadge: ThemedStyle<ViewStyle> = (theme) => ({
+const $resultDot: ThemedStyle<ViewStyle> = (theme) => ({
   position: "absolute",
-  top: -2,
-  right: -2,
-  backgroundColor: theme.colors.background,
-  borderRadius: 10,
-  width: 20,
-  height: 20,
-  alignItems: "center",
-  justifyContent: "center",
+  top: 8,
+  end: 8,
+  width: 8,
+  height: 8,
+  borderRadius: 4,
+  backgroundColor: theme.colors.tint,
   borderWidth: 1,
-  borderColor: colors.palette.accent400,
+  borderColor: theme.colors.background,
 })

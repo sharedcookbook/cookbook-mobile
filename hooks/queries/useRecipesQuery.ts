@@ -1,16 +1,9 @@
 import type { RecipeBriefItem, RecipeDetail, RecipeListPage, RecipeToAdd } from "@/types/recipe"
-import type { GeneralApiProblem } from "@/services/api/apiProblem"
 import { api } from "@/services/api"
 import { getRecipe, getRecipes, recordRecipeMade } from "@/services/api/wrappers/recipes"
 import { invalidateCookbookLists, invalidateRecipeLists } from "@/services/query/invalidateQueries"
 import { queryKeys } from "@/services/query/queryKeys"
 import { ApiQueryError, unwrapApiResult } from "@/services/query/unwrapApiResult"
-import { useUiStore } from "@/stores/uiStore"
-import {
-  ensureMinimumElapsed,
-  RECIPE_IMPORT_MIN_LOADING_MS,
-  RECIPE_SOCIAL_IMPORT_MIN_LOADING_MS,
-} from "@/utils/minimumLoadingDelay"
 import {
   useInfiniteQuery,
   useMutation,
@@ -21,8 +14,6 @@ import {
 } from "@tanstack/react-query"
 
 export const RECIPE_LIST_PAGE_SIZE = 50
-
-export type RecipeImportFailureKind = GeneralApiProblem["kind"]
 
 function normalizeRecipeList(page: RecipeListPage) {
   return {
@@ -179,89 +170,28 @@ export function useDeleteRecipeMutation() {
 }
 
 export function useImportRecipeFromUrlMutation() {
-  const incrementImportCount = useUiStore((s) => s.incrementImportCount)
-  const setRecipeToAdd = useUiStore((s) => s.setRecipeToAdd)
-  return useMutation({
-    mutationFn: async (url: string) => {
-      const startTime = Date.now()
-      const response = await api.extractRecipeFromUrl(url)
-      await ensureMinimumElapsed(startTime, RECIPE_IMPORT_MIN_LOADING_MS)
-      if (response.kind === "ok") {
-        incrementImportCount()
-        setRecipeToAdd(response.recipe)
-        return { ok: true as const }
-      }
-      return { ok: false as const, kind: response.kind as RecipeImportFailureKind }
-    },
-  })
+  return useMutation({ mutationFn: (url: string) => api.extractRecipeFromUrl(url) })
 }
 
 export function useImportRecipeFromSocialUrlMutation() {
-  const incrementImportCount = useUiStore((s) => s.incrementImportCount)
-  const setRecipeToAdd = useUiStore((s) => s.setRecipeToAdd)
-  return useMutation({
-    mutationFn: async (url: string) => {
-      const startTime = Date.now()
-      const response = await api.extractRecipeFromSocialUrl(url)
-      await ensureMinimumElapsed(startTime, RECIPE_SOCIAL_IMPORT_MIN_LOADING_MS)
-      if (response.kind === "ok") {
-        incrementImportCount()
-        setRecipeToAdd(response.recipe)
-        return { ok: true as const }
-      }
-      return { ok: false as const, kind: response.kind as RecipeImportFailureKind }
-    },
-  })
-}
-
-export function useImportRecipeFromVoiceMutation() {
-  const incrementImportCount = useUiStore((s) => s.incrementImportCount)
-  const setRecipeToAdd = useUiStore((s) => s.setRecipeToAdd)
-  return useMutation({
-    mutationFn: async (transcript: string) => {
-      const response = await api.extractRecipeFromVoice(transcript)
-      if (response.kind === "ok") {
-        incrementImportCount()
-        setRecipeToAdd(response.recipe)
-        return { ok: true as const }
-      }
-      return { ok: false as const, kind: response.kind as RecipeImportFailureKind }
-    },
-  })
+  return useMutation({ mutationFn: (url: string) => api.extractRecipeFromSocialUrl(url) })
 }
 
 export function useImportRecipeFromImageMutation() {
-  const incrementImportCount = useUiStore((s) => s.incrementImportCount)
-  const setRecipeToAdd = useUiStore((s) => s.setRecipeToAdd)
   return useMutation({
-    mutationFn: async (image: import("expo-image-picker").ImagePickerAsset) => {
-      const response = await api.extractRecipeFromImage(image)
-      if (response.kind === "ok") {
-        incrementImportCount()
-        setRecipeToAdd(response.recipe)
-        return { ok: true as const }
-      }
-      return { ok: false as const, kind: response.kind as RecipeImportFailureKind }
-    },
+    mutationFn: (image: import("expo-image-picker").ImagePickerAsset) =>
+      api.extractRecipeFromImage(image),
   })
 }
 
 export function useApplyRecipeEditFromPromptMutation() {
-  const incrementImportCount = useUiStore((s) => s.incrementImportCount)
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       prompt,
       recipe,
     }: {
       prompt: string
       recipe: import("@/services/api/generated/schema").components["schemas"]["RecipeDto"]
-    }) => {
-      const response = await api.applyRecipeEditFromPrompt(prompt, recipe)
-      if (response.kind === "ok") {
-        incrementImportCount()
-        return { ok: true as const, recipe: response.recipe }
-      }
-      return { ok: false as const, kind: response.kind as RecipeImportFailureKind }
-    },
+    }) => api.applyRecipeEditFromPrompt(prompt, recipe),
   })
 }

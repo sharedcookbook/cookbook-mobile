@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import * as Localization from "expo-localization"
 import i18n, { changeLanguage } from "i18next"
 import { loadDateFnsLocale } from "@/utils/formatDate"
 
@@ -27,28 +26,6 @@ export function normalizeLanguageCode(
 
 export function getActiveLanguageCode(): SupportedLanguageCode {
   return normalizeLanguageCode(i18n.language) ?? "en"
-}
-
-const defaultSpeechLocales: Record<SupportedLanguageCode, string> = {
-  en: "en-US",
-  fr: "fr-FR",
-  ko: "ko-KR",
-}
-
-/**
- * BCP 47 tag for expo-speech-recognition.
- * The recognizer matches locales exactly and rejects a bare code such as "en".
- */
-export function getSpeechRecognitionLocale(): string {
-  const appCode = getActiveLanguageCode()
-  const deviceLocale = Localization.getLocales()[0]
-  const deviceTag = deviceLocale?.languageTag
-
-  if (deviceTag && deviceLocale.regionCode && normalizeLanguageCode(deviceTag) === appCode) {
-    return deviceTag
-  }
-
-  return defaultSpeechLocales[appCode]
 }
 
 export async function getStoredLanguageCode(): Promise<SupportedLanguageCode | null> {

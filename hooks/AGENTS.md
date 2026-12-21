@@ -36,4 +36,4 @@ One file per resource: `useCookbooksQuery.ts`, `useRecipesQuery.ts`, `useNotific
 
 Detail queries set `enabled: !!id` so an empty route param does not fetch.
 
-Recipe-import loading delay and the weekly import limit stay in the mutation (`utils/minimumLoadingDelay.ts`, `utils/recipeDraftHelpers.ts`), not on the query client.
+Recipe AI mutations return typed results. [useRecipeAiTray](useRecipeAiTray.ts) routes each submission to Apply, photo import, or link import and settles weekly allowance reservations through [recipeAiAllowance](../stores/recipeAiAllowance.ts). It returns accepted results to the submitting form.

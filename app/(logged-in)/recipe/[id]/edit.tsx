@@ -1,52 +1,31 @@
 import { ItemNotFound } from "@/components/ItemNotFound"
+import { useRecipeAiTray } from "@/hooks/useRecipeAiTray"
 import { RecipeAiEditDialog, RecipeAiEditFab } from "@/components/recipe/RecipeAiEditDialog"
 import { RecipeForm, RecipeFormHandle, RecipeFormInputs } from "@/components/recipe/RecipeForm"
 import { Screen } from "@/components/Screen"
 import { translate } from "@/i18n"
-import {
-  useApplyRecipeEditFromPromptMutation,
-  useRecipeQuery,
-  useUpdateRecipeMutation,
-} from "@/hooks/queries/useRecipesQuery"
+import { useRecipeQuery, useUpdateRecipeMutation } from "@/hooks/queries/useRecipesQuery"
+import { useAuthStore } from "@/stores/authStore"
 import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
-import { useSubscriptionStore } from "@/stores/subscriptionStore"
-import { getEffectiveWeeklyImportCount, useUiStore, WEEKLY_IMPORT_LIMIT } from "@/stores/uiStore"
 import type { RecipeDetail } from "@/types/recipe"
-import {
-  formInputsToAiRecipeDto,
-  recipeLikeToFormInputs,
-  updateDtoToFormInputs,
-} from "@/utils/recipeFormMappers"
+import { recipeLikeToFormInputs } from "@/utils/recipeFormMappers"
 import { formDataToIngredientSectionsSnapshot } from "@/utils/recipeIngredientSections"
 import { router, useLocalSearchParams } from "expo-router"
 import React, { useCallback, useMemo, useRef, useState } from "react"
-import { useTranslation } from "react-i18next"
 import { View, ViewStyle } from "react-native"
 
 export default function EditRecipe() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const recipeId = id ?? ""
-  const { t } = useTranslation()
   const { selected: cookbook } = useSelectedCookbook()
   const { data: selected } = useRecipeQuery(recipeId, cookbook?.id ?? null)
   const updateRecipe = useUpdateRecipeMutation()
-  const applyAiEdit = useApplyRecipeEditFromPromptMutation()
-
-  const isPro = useSubscriptionStore((s) => s.isPro)
-  const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
-  const weeklyImportWeekStart = useUiStore((s) => s.weeklyImportWeekStart)
 
   const formRef = useRef<RecipeFormHandle | null>(null)
-  const [formKey, setFormKey] = useState(0)
-  const [appliedFormValues, setAppliedFormValues] = useState<RecipeFormInputs | null>(null)
-  const [dialogVisible, setDialogVisible] = useState(false)
-  const [aiErrorMsg, setAiErrorMsg] = useState("")
-
-  const effectiveImportCount = getEffectiveWeeklyImportCount(
-    weeklyImportCount,
-    weeklyImportWeekStart,
-  )
-  const isAtLimit = !isPro && effectiveImportCount >= WEEKLY_IMPORT_LIMIT
+  const account = useAuthStore((state) => state.userId)
+  const owner = (cookbook?.id ?? "") + ":" + recipeId + ":" + account
+  const [applied, setApplied] = useState<{ owner: string; values: RecipeFormInputs }>()
+  const appliedFormValues = applied?.owner === owner ? applied.values : null
 
   const mapRecipeToFormInputs = useCallback((): RecipeFormInputs | null => {
     if (!selected) return null
@@ -58,45 +37,12 @@ export default function EditRecipe() {
     [appliedFormValues, mapRecipeToFormInputs],
   )
 
-  const handleFabPress = useCallback(() => {
-    if (isAtLimit) {
-      router.push("/(logged-in)/recipe/paywall")
-      return
-    }
-    setAiErrorMsg("")
-    setDialogVisible(true)
-  }, [isAtLimit])
-
-  const handleApplyAiEdit = useCallback(
-    async (prompt: string) => {
-      if (!selected) return
-
-      setAiErrorMsg("")
-      const formValues = formRef.current?.getValues() ?? resolveFormValues
-      if (!formValues) return
-
-      const recipePayload = formInputsToAiRecipeDto(formValues)
-
-      const result = await applyAiEdit.mutateAsync({
-        prompt,
-        recipe: recipePayload,
-      })
-
-      if (result.ok) {
-        setAppliedFormValues(updateDtoToFormInputs(result.recipe))
-        setFormKey((k) => k + 1)
-        setDialogVisible(false)
-        return
-      }
-
-      if (result.kind === "rate-limited") {
-        setAiErrorMsg(t("recipeAiEditDialog:rateLimited"))
-      } else {
-        setAiErrorMsg(t("recipeAiEditDialog:parseFailed"))
-      }
-    },
-    [applyAiEdit, resolveFormValues, selected, t],
-  )
+  const tray = useRecipeAiTray({
+    owner,
+    formRef,
+    protectExisting: true,
+    onApply: (values) => setApplied({ owner, values }),
+  })
 
   const onPressSend = async (formData: RecipeFormInputs) => {
     const updatedRecipe: RecipeDetail = {
@@ -154,22 +100,19 @@ export default function EditRecipe() {
     <View style={$screenRoot}>
       <Screen preset="scroll" keyboardBottomOffset={120} contentContainerStyle={$formScrollContent}>
         <RecipeForm
-          key={formKey}
+          key={owner}
           onSubmit={onPressSend}
           formValues={resolveFormValues}
           isEdit={true}
           formRef={formRef}
+          aiBlocked={tray.formBlocked}
+          isAiBlocked={tray.blocksForm}
+          onBack={tray.onBack}
         />
       </Screen>
 
-      <RecipeAiEditFab onPress={handleFabPress} showLock={isAtLimit} />
-      <RecipeAiEditDialog
-        visible={dialogVisible}
-        isLoading={applyAiEdit.isPending}
-        errorMsg={aiErrorMsg}
-        onDismiss={() => setDialogVisible(false)}
-        onApply={handleApplyAiEdit}
-      />
+      <RecipeAiEditFab tray={tray} />
+      <RecipeAiEditDialog tray={tray} />
     </View>
   )
 }

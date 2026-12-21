@@ -115,9 +115,13 @@ const defaultForm: RecipeFormInputs = {
 export interface RecipeFormHandle {
   getValues: () => RecipeFormInputs
   isDirty: boolean
+  isBusy?: () => boolean
 }
 
 export interface RecipeFormProps {
+  aiBlocked?: boolean
+  isAiBlocked?: () => boolean
+  onBack?: () => void
   formValues?: RecipeFormInputs
   onSubmit: (formData: RecipeFormInputs) => void
   onError?: (errors: unknown) => void
@@ -126,11 +130,20 @@ export interface RecipeFormProps {
 }
 
 export function RecipeForm(props: RecipeFormProps) {
-  const { onSubmit, onError, formValues: formValuesProp, isEdit = false, formRef } = props
+  const {
+    onSubmit,
+    onError,
+    formValues: formValuesProp,
+    isEdit = false,
+    formRef,
+    aiBlocked,
+    isAiBlocked,
+    onBack,
+  } = props
   const formValues = formValuesProp ?? defaultForm
   const hasExternalFormValues = formValuesProp !== undefined
   const { themed, theme } = useAppTheme()
-  const { isInFlight, run } = useInFlightAction()
+  const { isInFlight, isBusyNow, run } = useInFlightAction()
   const [isUploading, setIsUploading] = useState(false)
   const crop = useImageCropSession()
 
@@ -164,7 +177,7 @@ export function RecipeForm(props: RecipeFormProps) {
   // Keep formRef in sync so the parent can read current values and dirty state
   // (including inside useEffect cleanup callbacks on unmount)
   if (formRef) {
-    formRef.current = { getValues, isDirty }
+    formRef.current = { getValues, isDirty, isBusy: isBusyNow }
   }
 
   const currentImages = watch("images") ?? []
@@ -173,40 +186,43 @@ export function RecipeForm(props: RecipeFormProps) {
   const [newImageKeysToLocalUri, setNewImageKeysToLocalUri] = useState<Record<string, string>>({})
   const [uploadingDirectionIndex, setUploadingDirectionIndex] = useState<number | null>(null)
 
-  const pickDirectionImage = async (directionIndex: number) => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (status !== "granted") {
-      alert(translate("recipeFormScreen:allowCameraRollAccess"))
-      return
-    }
-
-    setUploadingDirectionIndex(directionIndex)
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsMultipleSelection: false,
-        quality: 1,
-      })
-
-      if (result.canceled || !result.assets?.length) return
-      const cropped = await crop.start(result.assets, RECIPE_IMAGE_ASPECT)
-      if (!cropped?.length) return
-
-      const uploadResponse = await api.uploadImage(cropped)
-      if (uploadResponse.kind !== "ok") {
-        alert(getImageUploadErrorMessage(uploadResponse, "recipeFormScreen:imageUploadFailed"))
-      } else if (uploadResponse.keys.length > 0) {
-        const key = uploadResponse.keys[0]
-        setValue(`directions.${directionIndex}.image`, key)
-        if (cropped[0]?.uri) {
-          setNewImageKeysToLocalUri((prev) => ({ ...prev, [key]: cropped[0].uri }))
-        }
-      } else {
-        alert(translate("recipeFormScreen:imageUploadFailed"))
+  const pickDirectionImage = (directionIndex: number) => {
+    if (isAiBlocked?.()) return
+    return run(async () => {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
+      if (status !== "granted") {
+        alert(translate("recipeFormScreen:allowCameraRollAccess"))
+        return
       }
-    } finally {
-      setUploadingDirectionIndex(null)
-    }
+
+      setUploadingDirectionIndex(directionIndex)
+      try {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsMultipleSelection: false,
+          quality: 1,
+        })
+
+        if (result.canceled || !result.assets?.length) return
+        const cropped = await crop.start(result.assets, RECIPE_IMAGE_ASPECT)
+        if (!cropped?.length) return
+
+        const uploadResponse = await api.uploadImage(cropped)
+        if (uploadResponse.kind !== "ok") {
+          alert(getImageUploadErrorMessage(uploadResponse, "recipeFormScreen:imageUploadFailed"))
+        } else if (uploadResponse.keys.length > 0) {
+          const key = uploadResponse.keys[0]
+          setValue(`directions.${directionIndex}.image`, key)
+          if (cropped[0]?.uri) {
+            setNewImageKeysToLocalUri((prev) => ({ ...prev, [key]: cropped[0].uri }))
+          }
+        } else {
+          alert(translate("recipeFormScreen:imageUploadFailed"))
+        }
+      } finally {
+        setUploadingDirectionIndex(null)
+      }
+    })
   }
 
   const removeDirectionImage = (directionIndex: number) => {
@@ -214,22 +230,23 @@ export function RecipeForm(props: RecipeFormProps) {
   }
 
   const handleSave = useCallback(() => {
-    handleSubmit((formData) => {
-      run(async () => {
+    if (isAiBlocked?.()) return
+    void run(() =>
+      handleSubmit(async (formData) => {
         await onSubmit(formData)
-      })
-    }, onError)()
-  }, [handleSubmit, onSubmit, onError, run])
+      }, onError)(),
+    )
+  }, [handleSubmit, isAiBlocked, onSubmit, onError, run])
 
   useHeader(
     {
       titleTx: isEdit ? "recipeListScreen:edit" : "recipeListScreen:add",
       leftIcon: "back",
-      onLeftPress: () => router.back(),
+      onLeftPress: onBack ?? (() => router.back()),
       rightTx: "common:save",
-      onRightPress: isInFlight ? undefined : handleSave,
+      onRightPress: isInFlight || aiBlocked ? undefined : handleSave,
     },
-    [handleSave, isInFlight, isEdit],
+    [handleSave, isInFlight, isEdit, aiBlocked, onBack],
   )
 
   const {
@@ -255,45 +272,52 @@ export function RecipeForm(props: RecipeFormProps) {
 
   const getImageDisplayUri = (uriOrKey: string) => newImageKeysToLocalUri[uriOrKey] ?? uriOrKey
 
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (status !== "granted") {
-      alert(translate("recipeFormScreen:allowCameraRollAccess"))
-      return
-    }
-
-    setIsUploading(true)
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsMultipleSelection: true,
-        quality: 1,
-      })
-
-      if (result.canceled || !result.assets?.length) return
-      const cropped = await crop.start(result.assets, RECIPE_IMAGE_ASPECT)
-      if (!cropped?.length) return
-
-      const uploadResponse = await api.uploadImage(cropped)
-      if (uploadResponse.kind === "ok") {
-        const existing = isEdit ? (getValues("images") ?? []) : []
-        const combined = [...existing, ...uploadResponse.keys].slice(0, 6)
-        setValue("images", combined)
-        const keyToUri: Record<string, string> = {}
-        uploadResponse.keys.forEach((key, i) => {
-          if (cropped[i]?.uri) keyToUri[key] = cropped[i].uri
-        })
-        setNewImageKeysToLocalUri((prev) => ({ ...prev, ...keyToUri }))
-      } else {
-        alert(getImageUploadErrorMessage(uploadResponse, "recipeFormScreen:imageUploadFailed"))
+  const pickImage = () => {
+    if (isAiBlocked?.()) return
+    return run(async () => {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
+      if (status !== "granted") {
+        alert(translate("recipeFormScreen:allowCameraRollAccess"))
+        return
       }
-    } finally {
-      setIsUploading(false)
-    }
+
+      setIsUploading(true)
+      try {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsMultipleSelection: true,
+          quality: 1,
+        })
+
+        if (result.canceled || !result.assets?.length) return
+        const cropped = await crop.start(result.assets, RECIPE_IMAGE_ASPECT)
+        if (!cropped?.length) return
+
+        const uploadResponse = await api.uploadImage(cropped)
+        if (uploadResponse.kind === "ok") {
+          const existing = isEdit ? (getValues("images") ?? []) : []
+          const combined = [...existing, ...uploadResponse.keys].slice(0, 6)
+          setValue("images", combined)
+          const keyToUri: Record<string, string> = {}
+          uploadResponse.keys.forEach((key, i) => {
+            if (cropped[i]?.uri) keyToUri[key] = cropped[i].uri
+          })
+          setNewImageKeysToLocalUri((prev) => ({ ...prev, ...keyToUri }))
+        } else {
+          alert(getImageUploadErrorMessage(uploadResponse, "recipeFormScreen:imageUploadFailed"))
+        }
+      } finally {
+        setIsUploading(false)
+      }
+    })
   }
 
   return (
-    <View>
+    <View
+      pointerEvents={aiBlocked ? "none" : "auto"}
+      accessibilityElementsHidden={aiBlocked}
+      importantForAccessibility={aiBlocked ? "no-hide-descendants" : "auto"}
+    >
       <SectionCard
         description={
           isEdit

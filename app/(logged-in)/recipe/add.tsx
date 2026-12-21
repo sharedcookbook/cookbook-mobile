@@ -1,28 +1,24 @@
 import { GettingStartedGuide } from "@/components/cookbooks/GettingStartedGuide"
 import { useAddRecipeTour } from "@/hooks/useGettingStartedScreenTour"
+import { useRecipeAiTray } from "@/hooks/useRecipeAiTray"
 import { RecipeAiEditDialog, RecipeAiEditFab } from "@/components/recipe/RecipeAiEditDialog"
 import { RecipeForm, RecipeFormHandle, RecipeFormInputs } from "@/components/recipe/RecipeForm"
 import { Screen } from "@/components/Screen"
 import { Text } from "@/components/Text"
 import { translate } from "@/i18n"
-import {
-  useApplyRecipeEditFromPromptMutation,
-  useCreateRecipeMutation,
-} from "@/hooks/queries/useRecipesQuery"
+import { useCreateRecipeMutation } from "@/hooks/queries/useRecipesQuery"
 import { useSelectedCookbook } from "@/hooks/useSelectedCookbook"
-import { useSubscriptionStore } from "@/stores/subscriptionStore"
-import { getEffectiveWeeklyImportCount, useUiStore, WEEKLY_IMPORT_LIMIT } from "@/stores/uiStore"
+import { useUiStore } from "@/stores/uiStore"
 import type { RecipeToAdd } from "@/types/recipe"
+import type { RecipeDraftItem } from "@/types/recipeDraft"
 import { draftItemHasContent, hasDraftContent } from "@/utils/recipeDraftHelpers"
 import { formDataToIngredientSectionsSnapshot } from "@/utils/recipeIngredientSections"
-import { formInputsToAiRecipeDto, updateDtoToFormInputs } from "@/utils/recipeFormMappers"
 import { normalizeRouteParam } from "@/utils/routeParams"
 import type { ThemedStyle } from "@/theme"
 import { useThemedStyles } from "@/theme/useThemedStyles"
 import { getCookbookImage } from "@/utils/cookbookImages"
 import { router, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useTranslation } from "react-i18next"
 import { Image, ImageStyle, TextStyle, View, ViewStyle } from "react-native"
 
 export default function AddRecipeScreen() {
@@ -32,38 +28,51 @@ export default function AddRecipeScreen() {
   const saveDraft = useUiStore((s) => s.saveDraft)
   const deleteDraft = useUiStore((s) => s.deleteDraft)
   const getDraftForCookbook = useUiStore((s) => s.getDraftForCookbook)
-  const drafts = useUiStore((s) => s.drafts)
   const createRecipeMutation = useCreateRecipeMutation()
-  const applyAiEdit = useApplyRecipeEditFromPromptMutation()
   const { selected: selectedCookbook, selectedCookbookId } = useSelectedCookbook()
 
-  const { t } = useTranslation()
-  const isPro = useSubscriptionStore((s) => s.isPro)
-  const weeklyImportCount = useUiStore((s) => s.weeklyImportCount)
-  const weeklyImportWeekStart = useUiStore((s) => s.weeklyImportWeekStart)
-  const [formKey, setFormKey] = useState(0)
   const [appliedFormValues, setAppliedFormValues] = useState<RecipeFormInputs | null>(null)
-  const [dialogVisible, setDialogVisible] = useState(false)
-  const [aiErrorMsg, setAiErrorMsg] = useState("")
 
   // Only restore a draft when the user explicitly tapped "Continue Draft"
-  const { continueDraft, cookbookId: rawDraftCookbookId } = useLocalSearchParams<{
+  const {
+    openAi,
+    continueDraft,
+    cookbookId: rawDraftCookbookId,
+  } = useLocalSearchParams<{
+    openAi?: string
     continueDraft?: string
     cookbookId?: string
   }>()
   const shouldRestoreDraft = continueDraft === "1"
   const draftCookbookId = normalizeRouteParam(rawDraftCookbookId)
-  const restoreCookbookId = draftCookbookId ?? selectedCookbookId
+  const [destinationId] = useState(() => draftCookbookId ?? selectedCookbookId)
+  const [resumedDraft] = useState(() => {
+    if (!shouldRestoreDraft || !destinationId || recipeToAdd) return undefined
+    const draft = getDraftForCookbook(destinationId)
+    return draft && draftItemHasContent(draft) ? draft : undefined
+  })
+  const ownedDraft = useRef(resumedDraft)
 
   // Ref exposing the live form state to unmount cleanup without needing a re-render
   const formRef = useRef<RecipeFormHandle | null>(null)
-  const effectiveImportCount = getEffectiveWeeklyImportCount(
-    weeklyImportCount,
-    weeklyImportWeekStart,
-  )
-  const isAtLimit = !isPro && effectiveImportCount >= WEEKLY_IMPORT_LIMIT
+
   // Prevents unmount cleanup from re-saving a draft after successful submit
   const submittedSuccessfullyRef = useRef(false)
+
+  const hasConflictingDraft = useCallback(() => {
+    if (!destinationId) return false
+    const draft = getDraftForCookbook(destinationId)
+    return Boolean(draft && draft !== ownedDraft.current && draftItemHasContent(draft))
+  }, [destinationId, getDraftForCookbook])
+
+  const persistFormDraft = useCallback(
+    (values: RecipeFormInputs) => {
+      if (!destinationId) return
+      saveDraft(destinationId, values)
+      ownedDraft.current = getDraftForCookbook(destinationId)
+    },
+    [destinationId, getDraftForCookbook, saveDraft],
+  )
 
   const $themedCookbookLabel = useThemedStyles($cookbookLabel)
   const $themedCookbookHeader = useThemedStyles($cookbookHeader)
@@ -81,19 +90,26 @@ export default function AddRecipeScreen() {
   useEffect(() => {
     return () => {
       clearRecipeToAdd()
-      if (submittedSuccessfullyRef.current) return
+      if (submittedSuccessfullyRef.current || hasConflictingDraft()) {
+        return
+      }
       const formHandle = formRef.current
-      const cookbookId = useUiStore.getState().selectedCookbookId
       const values = formHandle?.getValues()
-      const dirty = formHandle?.isDirty ?? false
-      if (!cookbookId || !values) return
+      if (!destinationId || !values) return
       if (hasDraftContent(values)) {
-        saveDraft(cookbookId, values)
-      } else if (dirty || shouldRestoreDraft) {
-        deleteDraft(cookbookId)
+        persistFormDraft(values)
+      } else if (ownedDraft.current && getDraftForCookbook(destinationId) === ownedDraft.current) {
+        deleteDraft(destinationId)
       }
     }
-  }, [clearRecipeToAdd, deleteDraft, saveDraft, shouldRestoreDraft])
+  }, [
+    clearRecipeToAdd,
+    deleteDraft,
+    destinationId,
+    getDraftForCookbook,
+    hasConflictingDraft,
+    persistFormDraft,
+  ])
 
   /** Map recipeToAdd (from social/URL/voice imports) to form inputs — takes priority over draft */
   const mapRecipeToAddToFormInputs = (): RecipeFormInputs | null => {
@@ -154,13 +170,7 @@ export default function AddRecipeScreen() {
   })
 
   /** Map a saved draft to form inputs */
-  const mapDraftToFormInputs = (cookbookId: string): RecipeFormInputs | null => {
-    const draft = getDraftForCookbook(cookbookId)
-    if (!draft) return null
-    if (!draftItemHasContent(draft)) {
-      deleteDraft(cookbookId)
-      return null
-    }
+  const mapDraftToFormInputs = (draft: RecipeDraftItem): RecipeFormInputs => {
     return {
       title: draft.title,
       summary: draft.summary ?? null,
@@ -200,52 +210,21 @@ export default function AddRecipeScreen() {
   const resolvedFormValues = useMemo((): RecipeFormInputs | undefined => {
     const fromImport = mapRecipeToAddToFormInputs()
     if (fromImport) return fromImport
-    if (shouldRestoreDraft && restoreCookbookId) {
-      return mapDraftToFormInputs(restoreCookbookId) ?? undefined
-    }
-    return undefined
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- getDraftForCookbook/deleteDraft are stable; draft reads use restoreCookbookId + drafts
-  }, [recipeToAdd, shouldRestoreDraft, restoreCookbookId, drafts])
+    return resumedDraft ? mapDraftToFormInputs(resumedDraft) : undefined
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- these mappers depend on recipeToAdd and the initial draft
+  }, [recipeToAdd, resumedDraft])
 
-  const handleFabPress = useCallback(() => {
-    if (isAtLimit) {
-      router.push("/(logged-in)/recipe/paywall")
-      return
-    }
-    setAiErrorMsg("")
-    setDialogVisible(true)
-  }, [isAtLimit])
-
-  const handleApplyAiEdit = useCallback(
-    async (prompt: string) => {
-      setAiErrorMsg("")
-      const formValues = formRef.current?.getValues() ?? appliedFormValues ?? resolvedFormValues
-      if (!formValues) return
-
-      const result = await applyAiEdit.mutateAsync({
-        prompt,
-        recipe: formInputsToAiRecipeDto(formValues),
-      })
-
-      if (result.ok) {
-        setAppliedFormValues(updateDtoToFormInputs(result.recipe))
-        setFormKey((k) => k + 1)
-        setDialogVisible(false)
-        return
-      }
-
-      if (result.kind === "rate-limited") {
-        setAiErrorMsg(t("recipeAiEditDialog:rateLimited"))
-      } else {
-        setAiErrorMsg(t("recipeAiEditDialog:parseFailed"))
-      }
-    },
-    [applyAiEdit, appliedFormValues, resolvedFormValues, t],
-  )
+  const tray = useRecipeAiTray({
+    owner: destinationId ?? "",
+    formRef,
+    initialOpen: openAi === "1" && !shouldRestoreDraft && !recipeToAdd,
+    protectExisting: shouldRestoreDraft || Boolean(recipeToAdd),
+    onApply: setAppliedFormValues,
+  })
 
   const onPressSend = useCallback(
     async (formData: RecipeFormInputs) => {
-      if (!selectedCookbook) {
+      if (!selectedCookbook || selectedCookbook.id !== destinationId) {
         alert(translate("recipeAddScreen:noCookbookSelected"))
         return
       }
@@ -301,7 +280,9 @@ export default function AddRecipeScreen() {
         })
         submittedSuccessfullyRef.current = true
         markDone()
-        deleteDraft(selectedCookbook.id)
+        if (ownedDraft.current && getDraftForCookbook(selectedCookbook.id) === ownedDraft.current) {
+          deleteDraft(selectedCookbook.id)
+        }
         router.dismissTo("/(logged-in)/(tabs)/cookbooks")
         router.push(`/(logged-in)/cookbook/${selectedCookbook.id}`)
       } catch (e) {
@@ -312,12 +293,20 @@ export default function AddRecipeScreen() {
           console.error("Stack trace:", e.stack)
         } else console.error("Non-standard error:", JSON.stringify(e, null, 2))
 
-        // Save draft when create throws
-        saveDraft(selectedCookbook.id, formData)
+        if (!hasConflictingDraft()) persistFormDraft(formData)
         alert(translate("recipeAddScreen:createFailed"))
       }
     },
-    [createRecipeMutation, deleteDraft, markDone, saveDraft, selectedCookbook],
+    [
+      createRecipeMutation,
+      deleteDraft,
+      destinationId,
+      getDraftForCookbook,
+      hasConflictingDraft,
+      markDone,
+      persistFormDraft,
+      selectedCookbook,
+    ],
   )
 
   return (
@@ -333,21 +322,17 @@ export default function AddRecipeScreen() {
           </>
         )}
         <RecipeForm
-          key={formKey}
           onSubmit={onPressSend}
           formValues={appliedFormValues ?? resolvedFormValues}
           formRef={formRef}
+          aiBlocked={tray.formBlocked}
+          isAiBlocked={tray.blocksForm}
+          onBack={tray.onBack}
         />
       </Screen>
-      <RecipeAiEditFab onPress={handleFabPress} showLock={isAtLimit} />
-      <RecipeAiEditDialog
-        visible={dialogVisible}
-        isLoading={applyAiEdit.isPending}
-        errorMsg={aiErrorMsg}
-        onDismiss={() => setDialogVisible(false)}
-        onApply={handleApplyAiEdit}
-      />
-      {showRecipeGuide ? (
+      <RecipeAiEditFab tray={tray} />
+      <RecipeAiEditDialog tray={tray} />
+      {showRecipeGuide && tray.phase === "closed" ? (
         <GettingStartedGuide
           revealScreen
           messageTx="gettingStarted:guideRecipeScreen"
