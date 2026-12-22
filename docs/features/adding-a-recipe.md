@@ -1,6 +1,6 @@
 # Adding a recipe
 
-From a cookbook, choose **Add a recipe** to open the blank recipe form with its AI tray expanded. Tap outside the tray to fill the form by hand. Tap the egg timer assistant to reopen and focus the tray, or drag it to another spot on the form. It stays there until you leave the form. **Continue draft** and **From a cookbook** open the same form prefilled with the tray closed. Saving is always an explicit form action.
+From a cookbook, choose **Add a recipe** to open the blank form. In the bottom-right corner, the egg timer lifts its pencil and asks **Need a hand?** Tap the egg or its speech bubble to open the assistant, then tap the text field when you want the keyboard. Touching or scrolling the form tucks the greeting away and leaves the egg in reach. Drag the egg to move it until you leave the form. **Continue draft**, **From a cookbook**, and Edit show the tucked-away egg from the start. Saving is always an explicit form action.
 
 ## Using the tray
 

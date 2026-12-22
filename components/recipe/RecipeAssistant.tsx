@@ -29,17 +29,19 @@ const scratchCrop = { left: 173, top: 113, width: 93, height: 100 }
 
 export interface RecipeAssistantProps {
   size: number
-  pose?: "resting" | "writing" | "thinking"
+  pose?: "resting" | "writing" | "thinking" | "greeting"
   animate?: boolean
 }
 
 export function RecipeAssistant({ size, pose = "resting", animate = true }: RecipeAssistantProps) {
   const working = pose === "thinking"
   const writing = pose === "writing"
+  const greeting = pose === "greeting"
   const resting = pose === "resting"
   const scale = size / 384
-  const width = scale * (writing ? 331 : 288)
-  const tickSpacing = width * 0.092
+  const coreWidth = scale * 288
+  const width = writing || greeting ? scale * 331 : coreWidth
+  const tickSpacing = coreWidth * 0.092
   const focused = useIsFocused()
   const reduceMotion = useReducedMotion()
   const moving = focused && animate && !reduceMotion
@@ -86,6 +88,11 @@ export function RecipeAssistant({ size, pose = "resting", animate = true }: Reci
       }
       return withSequence(enter, withDelay(resting ? 625 : 300, leave))
     }
+    if (greeting) {
+      action.value = withDelay(220, play())
+      return () => cancelAnimation(action)
+    }
+
     const firstPause = resting ? 16500 : writing ? 1250 : 2400
     const repeatPause = resting ? 24000 : writing ? 9500 : 8000
     action.value = withSequence(
@@ -93,9 +100,11 @@ export function RecipeAssistant({ size, pose = "resting", animate = true }: Reci
       withRepeat(withDelay(repeatPause, play()), -1),
     )
     return () => cancelAnimation(action)
-  }, [action, moving, resting, working, writing])
+  }, [action, greeting, moving, resting, working, writing])
 
-  const $baseFrame = useAnimatedStyle(() => ({ opacity: writing ? 1 - action.value : 1 }))
+  const $baseFrame = useAnimatedStyle(() => ({
+    opacity: writing || greeting ? 1 - action.value : 1,
+  }))
   const $liftFrame = useAnimatedStyle(() => ({ opacity: action.value }))
 
   // The markings repeat every four ticks, so wrapping the strip looks like a continuous turn.
@@ -113,11 +122,14 @@ export function RecipeAssistant({ size, pose = "resting", animate = true }: Reci
       <Animated.View style={[StyleSheet.absoluteFill, $baseFrame]}>
         <Image
           source={writing ? writingImage : working ? thinkingImage : idleImage}
-          style={StyleSheet.absoluteFill}
+          style={[
+            StyleSheet.absoluteFill,
+            greeting && { left: (width - coreWidth) / 2, width: coreWidth },
+          ]}
           contentFit="fill"
         />
       </Animated.View>
-      {writing ? (
+      {writing || greeting ? (
         <Animated.View style={[StyleSheet.absoluteFill, $liftFrame]}>
           <Image source={liftingPencilImage} style={StyleSheet.absoluteFill} contentFit="fill" />
         </Animated.View>
@@ -137,7 +149,7 @@ export function RecipeAssistant({ size, pose = "resting", animate = true }: Reci
         />
       ) : null}
       {!writing ? (
-        <View style={[$dial, { top: size * 0.734, height: size * 0.073 }]}>
+        <Animated.View style={[$dial, $baseFrame, { top: size * 0.734, height: size * 0.073 }]}>
           <Animated.View style={[$ticks, $turn]}>
             {ticks.map((tick) => (
               <View
@@ -153,7 +165,7 @@ export function RecipeAssistant({ size, pose = "resting", animate = true }: Reci
               />
             ))}
           </Animated.View>
-        </View>
+        </Animated.View>
       ) : null}
       {working ? (
         <View

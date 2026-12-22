@@ -121,7 +121,7 @@ export default function AddRecipeOptionsScreen() {
       icon: "pen",
       isPremium: false,
       tourAnchor: true,
-      action: () => router.push({ pathname: "../recipe/add", params: { openAi: "1" } }),
+      action: () => router.push("../recipe/add"),
     }
     const baseOptions: RecipeAddOption[] = [
       ...(!blockedAsViewer ? [addNew] : []),

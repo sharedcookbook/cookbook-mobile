@@ -113,6 +113,11 @@ export default function CookbookScreen() {
     })
   }, [])
 
+  const clearFilters = () => {
+    setSearchQuery("")
+    setSelectedTags(new Set())
+  }
+
   const q = searchQuery.trim().toLowerCase()
   const hasActiveFilters = q.length > 0 || selectedTags.size > 0
   const showAddFirstRecipe = !isListPending && recipes.length === 0 && !hasActiveFilters
@@ -391,8 +396,12 @@ export default function CookbookScreen() {
               leftIconColor={selectedTags.size > 0 ? theme.colors.tint : theme.colors.textDim}
               onLeftIconPress={() => setFilterExpanded((v) => !v)}
             />
-            {filterExpanded && (
-              <RecipeTagFilters selectedTags={selectedTags} onToggle={toggleTag} />
+            {(filterExpanded || selectedTags.size > 0) && (
+              <RecipeTagFilters
+                selectedTags={selectedTags}
+                selectedOnly={!filterExpanded}
+                onToggle={toggleTag}
+              />
             )}
             <Divider size={spacing.xs} />
           </View>
@@ -415,6 +424,17 @@ export default function CookbookScreen() {
                 <View style={$pendingRecipes}>
                   <CircularProgress accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")} />
                 </View>
+              ) : hasActiveFilters ? (
+                <EmptyState
+                  preset="generic"
+                  headingTx="cookbookDetailScreen:noMatchingRecipes"
+                  content=""
+                  buttonTx="cookbookDetailScreen:clearFilters"
+                  buttonOnPress={clearFilters}
+                  style={$themedEmptyState}
+                  imageStyle={$themedEmptyStateImage}
+                  ImageProps={{ resizeMode: "contain" }}
+                />
               ) : showAddFirstRecipe ? (
                 <EmptyState
                   preset="generic"
@@ -425,6 +445,10 @@ export default function CookbookScreen() {
                       : "cookbookDetailScreen:noRecipesEmpty"
                   }
                   button=""
+                  buttonTx={
+                    canContribute && !isCopying ? "cookbookDetailScreen:addRecipe" : undefined
+                  }
+                  buttonOnPress={openAddRecipeOptions}
                   style={$themedEmptyState}
                   imageStyle={$themedEmptyStateImage}
                   ImageProps={{ resizeMode: "contain" }}
@@ -445,7 +469,9 @@ export default function CookbookScreen() {
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.4}
             ListFooterComponent={
-              showAddFirstRecipe || isListPending ? null : (
+              showAddFirstRecipe ||
+              isListPending ||
+              (hasActiveFilters && filteredItems.length === 0) ? null : (
                 <View style={$themedListFooter}>
                   {isLoadingMore && <ActivityIndicator />}
                   <Text
@@ -508,7 +534,7 @@ export default function CookbookScreen() {
           <CircularProgress accessibilityLabel={t("cookbookDetailScreen:loadingRecipes")} />
         </View>
       ) : null}
-      {canContribute && !isCopying ? (
+      {canContribute && !isCopying && (!showAddFirstRecipe || showFabGuide) ? (
         <FloatingActionButton
           onPress={openAddRecipeOptions}
           accessibilityLabel={t("cookbookDetailScreen:addRecipe")}

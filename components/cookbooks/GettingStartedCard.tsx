@@ -37,6 +37,7 @@ export interface GettingStartedCardProps {
   unlocked: Record<GettingStartedStep, boolean>
   done: Record<GettingStartedStep, boolean>
   pendingCount: number
+  compact?: boolean
   exiting?: boolean
   onShowGuide: (step: GettingStartedStep) => void
   onDismiss: () => void
@@ -46,12 +47,19 @@ export function GettingStartedCard({
   unlocked,
   done,
   pendingCount,
+  compact = false,
   exiting = false,
   onShowGuide,
   onDismiss,
 }: GettingStartedCardProps) {
-  const { themed, theme } = useAppTheme()
-  const [expanded = true, setExpanded] = useMMKVBoolean(EXPANDED_KEY, storage)
+  const { theme } = useAppTheme()
+  const [expandedWithoutCookbooks = true, setExpandedWithoutCookbooks] = useMMKVBoolean(
+    EXPANDED_KEY,
+    storage,
+  )
+  const [expandedWithCookbooks, setExpandedWithCookbooks] = useState(false)
+  const expanded = compact ? expandedWithCookbooks : expandedWithoutCookbooks
+  const nextStep = GETTING_STARTED_STEPS.find((step) => unlocked[step] && !done[step])
   const [closing, setClosing] = useState(false)
   const isExiting = exiting || closing
   const onDismissRef = useRef(onDismiss)
@@ -120,7 +128,8 @@ export function GettingStartedCard({
 
   const toggleExpanded = () => {
     if (isExiting) return
-    setExpanded(!expanded)
+    if (compact) setExpandedWithCookbooks(!expanded)
+    else setExpandedWithoutCookbooks(!expanded)
   }
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -162,7 +171,20 @@ export function GettingStartedCard({
             <Icon icon="caretDown" size={18} color={theme.colors.textDim} />
           </Animated.View>
         </Pressable>
-        <Animated.View style={bodyStyle} pointerEvents={expanded ? "auto" : "none"}>
+        {compact && !expanded && nextStep && (
+          <StepRow
+            tx={STEP_TX[nextStep]}
+            done={false}
+            locked={false}
+            onPress={() => onShowGuide(nextStep)}
+          />
+        )}
+        <Animated.View
+          style={bodyStyle}
+          pointerEvents={expanded ? "auto" : "none"}
+          accessibilityElementsHidden={!expanded}
+          importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
+        >
           <View onLayout={onBodyLayout} style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
             <Text tx="gettingStarted:description" style={$themedDescription} />
             {GETTING_STARTED_STEPS.map((step) => (

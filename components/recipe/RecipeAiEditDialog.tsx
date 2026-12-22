@@ -24,7 +24,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  type TextInput,
   type TextStyle,
   View,
   type ViewStyle,
@@ -43,7 +42,6 @@ export function RecipeAiEditDialog({ tray }: { tray: RecipeAiTray }) {
   const { bottom } = useSafeAreaInsets()
   const focused = useIsFocused()
   const active = focused && tray.phase === "input"
-  const promptInput = useRef<TextInput>(null)
   const session = useRef<symbol | null>(null)
   const pickerBusy = useRef(false)
   const [pickingPhoto, setPickingPhoto] = useState(false)
@@ -135,9 +133,6 @@ export function RecipeAiEditDialog({ tray }: { tray: RecipeAiTray }) {
       transparent
       animationType="fade"
       onRequestClose={confirming ? tray.decline : close}
-      onShow={() => {
-        if (active) promptInput.current?.focus()
-      }}
     >
       <KeyboardAvoidingView
         style={$overlay}
@@ -196,13 +191,11 @@ export function RecipeAiEditDialog({ tray }: { tray: RecipeAiTray }) {
                 <View style={themed($composer)}>
                   <View>
                     <TextField
-                      ref={promptInput}
                       value={tray.prompt}
                       onChangeText={tray.setPrompt}
                       multiline
                       placeholderTx="recipeAiEditDialog:placeholder"
                       editable={!pickingPhoto}
-                      autoFocus
                       accessibilityLabel={t("recipeAiEditDialog:placeholder")}
                       style={[$promptInput, visibleLink && $promptWithLink]}
                       inputWrapperStyle={$inputWrapper}
@@ -410,7 +403,15 @@ function SourceGlyph({ source }: { source: string }) {
   )
 }
 
-export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
+export function RecipeAiEditFab({
+  tray,
+  greet = false,
+  onDismissGreeting,
+}: {
+  tray: RecipeAiTray
+  greet?: boolean
+  onDismissGreeting?: () => void
+}) {
   const { themed, theme } = useAppTheme()
   const insets = useSafeAreaInsets()
   const { t } = useTranslation()
@@ -436,6 +437,7 @@ export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
         .maxPointers(1)
         .cancelsTouchesInView(true)
         .onStart(() => {
+          if (onDismissGreeting) runOnJS(onDismissGreeting)()
           dragStart.set({
             x: Math.max(minX, position.value.x),
             y: Math.max(minY, position.value.y),
@@ -450,7 +452,7 @@ export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
         .onEnd(() => {
           runOnJS(setRestingPosition)(position.value)
         }),
-    [dragStart, minX, minY, position],
+    [dragStart, minX, minY, onDismissGreeting, position],
   )
   const $position = useAnimatedStyle(() => ({
     transform: [
@@ -468,6 +470,12 @@ export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
   const noticeAbove = viewport.height - assistantBottom - restingAssistantSize > 58 + margin
   const working = tray.phase === "working"
   const review = tray.phase === "review"
+  const greetingWidth = viewport.width - left - right
+  const showGreeting = greet && tray.phase === "closed" && greetingWidth > 0
+  const open = () => {
+    onDismissGreeting?.()
+    tray.open()
+  }
   useEffect(() => {
     if (Platform.OS === "ios" && tray.justApplied) {
       AccessibilityInfo.announceForAccessibility(t("recipeAiEditDialog:assistantApplied"))
@@ -513,7 +521,30 @@ export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
           <Animated.View
             style={[$assistantCorner, { bottom, right }, $position]}
             collapsable={false}
+            pointerEvents="box-none"
           >
+            {showGreeting && (
+              <Pressable
+                onPress={open}
+                accessibilityRole="button"
+                accessibilityLabel={t("recipeAiEditDialog:welcomePrompt")}
+                accessibilityHint={t("recipeAiEditDialog:fabAccessibilityLabel")}
+                style={({ pressed }) => [
+                  $greetingBubble,
+                  { maxWidth: greetingWidth },
+                  pressed && $greetingPressed,
+                ]}
+              >
+                <Text
+                  tx="recipeAiEditDialog:welcomePrompt"
+                  size="sm"
+                  weight="bold"
+                  style={$greetingText}
+                />
+                <Ionicons name="chevron-forward" size={14} color={colors.palette.neutral100} />
+                <View style={$greetingTail} pointerEvents="none" />
+              </Pressable>
+            )}
             {working ? (
               <View
                 style={$assistantControl}
@@ -527,12 +558,18 @@ export function RecipeAiEditFab({ tray }: { tray: RecipeAiTray }) {
             ) : (
               <Pressable
                 style={$assistantControl}
-                onPress={tray.open}
+                onPress={open}
                 accessibilityRole="button"
                 accessibilityLabel={label}
+                accessible={!showGreeting}
+                accessibilityElementsHidden={showGreeting}
+                importantForAccessibility={showGreeting ? "no-hide-descendants" : "auto"}
                 hitSlop={4}
               >
-                <RecipeAssistant size={restingAssistantSize} />
+                <RecipeAssistant
+                  size={restingAssistantSize}
+                  pose={showGreeting ? "greeting" : "resting"}
+                />
                 {review ? <View style={themed($resultDot)} /> : null}
               </Pressable>
             )}
@@ -625,13 +662,39 @@ const $assistantLine: ThemedStyle<ViewStyle> = ({ spacing }) => ({
   paddingBottom: spacing.xxs,
 })
 const $assistantOverlay: ViewStyle = { zIndex: 10 }
-const $assistantCorner: ViewStyle = { position: "absolute" }
+const $assistantCorner: ViewStyle = { position: "absolute", alignItems: "flex-end" }
 const $assistantControl: ViewStyle = {
   width: assistantControlWidth,
   height: restingAssistantSize,
   alignItems: "center",
   justifyContent: "flex-end",
 }
+const $greetingBubble: ViewStyle = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 6,
+  minHeight: 44,
+  paddingHorizontal: 14,
+  paddingVertical: 8,
+  marginBottom: 9,
+  borderRadius: 15,
+  backgroundColor: colors.palette.secondary500,
+  boxShadow: "0px 3px 10px rgba(45, 41, 37, 0.22)",
+}
+const $greetingText: TextStyle = {
+  color: colors.palette.neutral100,
+  flexShrink: 1,
+}
+const $greetingTail: ViewStyle = {
+  position: "absolute",
+  width: 10,
+  height: 10,
+  right: assistantControlWidth / 2 - 5,
+  bottom: -4,
+  backgroundColor: colors.palette.secondary500,
+  transform: [{ rotate: "45deg" }],
+}
+const $greetingPressed: ViewStyle = { opacity: 0.85 }
 const $noticeDock: ViewStyle = { position: "absolute" }
 const $assistantNotice: ThemedStyle<TextStyle> = ({ colors, spacing }) => ({
   color: colors.text,

@@ -32,14 +32,11 @@ export default function AddRecipeScreen() {
   const { selected: selectedCookbook, selectedCookbookId } = useSelectedCookbook()
 
   const [appliedFormValues, setAppliedFormValues] = useState<RecipeFormInputs | null>(null)
+  const [greetingDismissed, setGreetingDismissed] = useState(false)
+  const dismissGreeting = useCallback(() => setGreetingDismissed(true), [])
 
   // Only restore a draft when the user explicitly tapped "Continue Draft"
-  const {
-    openAi,
-    continueDraft,
-    cookbookId: rawDraftCookbookId,
-  } = useLocalSearchParams<{
-    openAi?: string
+  const { continueDraft, cookbookId: rawDraftCookbookId } = useLocalSearchParams<{
     continueDraft?: string
     cookbookId?: string
   }>()
@@ -52,6 +49,7 @@ export default function AddRecipeScreen() {
     return draft && draftItemHasContent(draft) ? draft : undefined
   })
   const ownedDraft = useRef(resumedDraft)
+  const showGreeting = !shouldRestoreDraft && !recipeToAdd && !greetingDismissed && !showRecipeGuide
 
   // Ref exposing the live form state to unmount cleanup without needing a re-render
   const formRef = useRef<RecipeFormHandle | null>(null)
@@ -217,7 +215,6 @@ export default function AddRecipeScreen() {
   const tray = useRecipeAiTray({
     owner: destinationId ?? "",
     formRef,
-    initialOpen: openAi === "1" && !shouldRestoreDraft && !recipeToAdd,
     protectExisting: shouldRestoreDraft || Boolean(recipeToAdd),
     onApply: setAppliedFormValues,
   })
@@ -311,7 +308,16 @@ export default function AddRecipeScreen() {
 
   return (
     <View style={$screenRoot}>
-      <Screen preset="scroll" keyboardBottomOffset={120} contentContainerStyle={$formScrollContent}>
+      <Screen
+        preset="scroll"
+        keyboardBottomOffset={120}
+        contentContainerStyle={$formScrollContent}
+        ScrollViewProps={
+          showGreeting
+            ? { onTouchStart: dismissGreeting, onScrollBeginDrag: dismissGreeting }
+            : undefined
+        }
+      >
         {selectedCookbook && cookbookImageSource && (
           <>
             <Text tx="recipeAddScreen:addingTo" style={$themedCookbookLabel} />
@@ -330,7 +336,7 @@ export default function AddRecipeScreen() {
           onBack={tray.onBack}
         />
       </Screen>
-      <RecipeAiEditFab tray={tray} />
+      <RecipeAiEditFab tray={tray} greet={showGreeting} onDismissGreeting={dismissGreeting} />
       <RecipeAiEditDialog tray={tray} />
       {showRecipeGuide && tray.phase === "closed" ? (
         <GettingStartedGuide

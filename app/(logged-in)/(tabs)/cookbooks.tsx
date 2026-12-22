@@ -207,6 +207,7 @@ export default function CookbooksScreen(_props: void) {
                   unlocked={unlockedSteps}
                   done={gettingStartedDone}
                   pendingCount={pendingSteps}
+                  compact={hasCookbook}
                   exiting={leavingGettingStarted}
                   onShowGuide={openGuide}
                   onDismiss={dismissGettingStarted}

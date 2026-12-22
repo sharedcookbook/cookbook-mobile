@@ -72,6 +72,9 @@ export default function RecipeScreen() {
   const canEdit = isRecipeAuthor || canEditAnyRecipe(ownMembership?.tier)
   const canDelete = isRecipeAuthor || canDeleteAnyRecipe(ownMembership?.tier)
   const recipeHasImages = selected?.images?.[0]
+  const hasIngredients = selected?.ingredientSections?.some(
+    (section) => section.ingredients.length > 0,
+  )
 
   const $themedListItemStyle = useThemedStyles($listItemStyle)
   const $themedBorderTop = useThemedStyles($borderTop)
@@ -242,7 +245,32 @@ export default function RecipeScreen() {
         )}
         {selected?.images && <RecipeImages data={selected?.images} />}
         {recipeHasImages && <View style={$themedSeparatorBelowImages} />}
-        {selected && <RecipeSummary recipe={selected} scale={ingredientScale} />}
+        {selected && (
+          <RecipeSummary
+            recipe={selected}
+            servingsControl={
+              selected.servings || hasIngredients ? (
+                <IngredientScaleControl
+                  servings={selected.servings}
+                  value={ingredientScale}
+                  onChange={(scale) => setIngredientScaleState({ recipeId, scale })}
+                />
+              ) : undefined
+            }
+            actions={
+              <View style={themed($recipeActions)}>
+                <Switch
+                  value={cookMode}
+                  onValueChange={setCookMode}
+                  labelTx="recipeDetailScreen:keepScreenOn"
+                  accessibilityLabel={t("recipeDetailScreen:keepScreenOn")}
+                  labelPosition="left"
+                  containerStyle={$cookModeRow}
+                />
+              </View>
+            }
+          />
+        )}
 
         {selected && <View style={$themedSeparatorAboveIngredients} />}
 
@@ -254,20 +282,14 @@ export default function RecipeScreen() {
                 tx="recipeDetailsScreen:ingredients"
                 style={$ingredientsTitle}
               />
-              <View style={$ingredientsHeaderActions}>
-                <IngredientScaleControl
-                  value={ingredientScale}
-                  onChange={(scale) => setIngredientScaleState({ recipeId, scale })}
-                />
-                <PressableIcon
-                  icon="convert"
-                  size={18}
-                  onPress={() => setConverterVisible(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("measurementConverter:openA11y")}
-                  hitSlop={spacing.sm}
-                />
-              </View>
+              <PressableIcon
+                icon="convert"
+                size={18}
+                onPress={() => setConverterVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("measurementConverter:openA11y")}
+                hitSlop={spacing.sm}
+              />
             </View>
             {(() => {
               const sections = [...(selected.ingredientSections ?? [])].sort(
@@ -318,10 +340,6 @@ export default function RecipeScreen() {
               <View style={$themedDirectionsContainer}>
                 <View style={$directionsHeaderRow}>
                   <Text preset="subheading" tx="recipeDetailsScreen:directions" />
-                  <View style={$cookModeRow}>
-                    <Text tx="recipeDetailScreen:keepScreenOn" />
-                    <Switch value={cookMode} onValueChange={setCookMode} />
-                  </View>
                 </View>
                 {directions.map((item, index) => (
                   <View
@@ -421,12 +439,9 @@ const $ingredientsTitle: TextStyle = {
   flexShrink: 1,
 }
 
-const $ingredientsHeaderActions: ViewStyle = {
-  flexDirection: "row",
-  alignItems: "center",
-  flexShrink: 0,
-  gap: spacing.sm,
-}
+const $recipeActions: ThemedStyle<ViewStyle> = (theme) => ({
+  marginHorizontal: theme.spacing.md,
+})
 
 const $directionsHeaderRow: ViewStyle = {
   flexDirection: "row",
@@ -436,9 +451,8 @@ const $directionsHeaderRow: ViewStyle = {
 }
 
 const $cookModeRow: ViewStyle = {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: spacing.xs,
+  minHeight: 44,
+  justifyContent: "center",
 }
 
 const $separatorBelowImages: ThemedStyle<ViewStyle> = (theme) => ({

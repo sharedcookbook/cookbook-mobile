@@ -34,18 +34,16 @@ const blocksForm = (phase: Phase) => phase === "input" || phase === "confirm"
 export function useRecipeAiTray({
   owner,
   formRef,
-  initialOpen = false,
   protectExisting = false,
   onApply,
 }: {
   owner: string
   formRef: RefObject<RecipeFormHandle | null>
-  initialOpen?: boolean
   protectExisting?: boolean
   onApply: (value: RecipeFormInputs) => void
 }) {
   const account = useAuthStore((state) => state.userId)
-  const [phase, setPhase] = useState<Phase>(initialOpen ? "input" : "closed")
+  const [phase, setPhase] = useState<Phase>("closed")
   const phaseRef = useRef(phase)
   const focus = useRef<symbol | null>(null)
   const pending = useRef<symbol | null>(null)

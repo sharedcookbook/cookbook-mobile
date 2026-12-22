@@ -1,6 +1,5 @@
 import { Text } from "@/components/Text"
 import type { RecipeDetail } from "@/types/recipe"
-import { formatMeasurementAmount } from "@/utils/measurementConvert"
 import type { ThemedStyle } from "@/theme"
 import { spacing } from "@/theme"
 import { useThemedStyles } from "@/theme/useThemedStyles"
@@ -31,6 +30,8 @@ const $subtitleContainer: ThemedStyle<ViewStyle> = (theme) => ({
 const $detailsContainer: ThemedStyle<ViewStyle> = (theme) => ({
   flexDirection: "row",
   justifyContent: "space-evenly",
+  flexWrap: "wrap",
+  gap: theme.spacing.sm,
   backgroundColor: theme.colors.tintInactive,
   borderRadius: theme.spacing.md,
   borderColor: theme.colors.border,
@@ -43,16 +44,11 @@ const $detailsContainer: ThemedStyle<ViewStyle> = (theme) => ({
 
 export interface RecipeSummaryProps {
   recipe: RecipeDetail
-  /** Temporary batch size. 1 leaves the saved serving count as written. */
-  scale?: number
+  servingsControl?: React.ReactNode
+  actions?: React.ReactNode
 }
 
 const MAX_SUMMARY_LENGTH = 200
-
-function formatServings(servings: number, scale: number): string {
-  if (scale === 1) return String(servings)
-  return formatMeasurementAmount(servings * scale) || String(servings)
-}
 
 function formatMinutes(minutes: number): { hours: number; minutes: number } {
   const hours = Math.floor(minutes / 60)
@@ -127,13 +123,13 @@ const RECIPE_TAGS: { key: RecipeTagKey; labelTx: Parameters<typeof Text>[0]["tx"
   { key: "isSnack", labelTx: "recipeTags:isSnack" },
 ]
 
-export default function RecipeSummary({ recipe, scale = 1 }: RecipeSummaryProps) {
+export default function RecipeSummary({ recipe, servingsControl, actions }: RecipeSummaryProps) {
   const { themed } = useAppTheme()
   const { t } = useTranslation()
   const [isExpanded, setIsExpanded] = React.useState(false)
   const hasImages = !!recipe?.images?.[0]
   const hasTimeOrServings =
-    !!recipe.servings ||
+    !!servingsControl ||
     !!recipe.preparationTimeInMinutes ||
     !!recipe.bakingTimeInMinutes ||
     !!recipe.cookingTimeInMinutes
@@ -165,44 +161,9 @@ export default function RecipeSummary({ recipe, scale = 1 }: RecipeSummaryProps)
         <Text preset="subheading" weight="light" text={recipe.author ?? ""} />
       </View>
 
-      {RECIPE_TAGS.some(({ key }) => recipe[key] === true) && (
-        <>
-          <View style={themed($separatorBeforeTags)} />
-          <View style={$tagsRow}>
-            {RECIPE_TAGS.filter(({ key }) => recipe[key] === true).map(({ key, labelTx }) => {
-              const chipColor = getRecipeTagChipColor(key)!
-              return (
-                <View
-                  key={key}
-                  style={[$defaultTagChip, { backgroundColor: chipColor, borderColor: chipColor }]}
-                >
-                  <Text
-                    tx={labelTx}
-                    style={[$defaultTagChipText, { color: RECIPE_TAG_CHIP_TEXT_COLOR }]}
-                  />
-                </View>
-              )
-            })}
-          </View>
-        </>
-      )}
-
       {hasTimeOrServings && (
         <View style={$themedDetailsContainer}>
-          {!!recipe.servings && (
-            <View style={$themedTimeItemContainer}>
-              <Text
-                preset="formHelper"
-                weight="light"
-                text={t("recipeDetailsScreen:servings").toUpperCase()}
-              />
-              <Text
-                preset="heading"
-                weight="light"
-                text={formatServings(recipe.servings ?? 0, scale)}
-              />
-            </View>
-          )}
+          {servingsControl && <View style={$themedTimeItemContainer}>{servingsControl}</View>}
 
           {!!recipe.bakingTimeInMinutes && (
             <View style={$themedTimeItemContainer}>
@@ -237,6 +198,30 @@ export default function RecipeSummary({ recipe, scale = 1 }: RecipeSummaryProps)
             </View>
           )}
         </View>
+      )}
+
+      {actions}
+
+      {RECIPE_TAGS.some(({ key }) => recipe[key] === true) && (
+        <>
+          <View style={themed($separatorBeforeTags)} />
+          <View style={$tagsRow}>
+            {RECIPE_TAGS.filter(({ key }) => recipe[key] === true).map(({ key, labelTx }) => {
+              const chipColor = getRecipeTagChipColor(key)!
+              return (
+                <View
+                  key={key}
+                  style={[$defaultTagChip, { backgroundColor: chipColor, borderColor: chipColor }]}
+                >
+                  <Text
+                    tx={labelTx}
+                    style={[$defaultTagChipText, { color: RECIPE_TAG_CHIP_TEXT_COLOR }]}
+                  />
+                </View>
+              )
+            })}
+          </View>
+        </>
       )}
 
       {!!recipe.summary && (

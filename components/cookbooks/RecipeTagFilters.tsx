@@ -32,20 +32,30 @@ function tagLabelTx(tag: RecipeTagKey): TxKeyPath {
 
 type RecipeTagFiltersProps = {
   selectedTags: Set<RecipeTagKey>
+  selectedOnly?: boolean
   onToggle: (tag: RecipeTagKey) => void
 }
 
-export function RecipeTagFilters({ selectedTags, onToggle }: RecipeTagFiltersProps) {
+export function RecipeTagFilters({
+  selectedTags,
+  selectedOnly = false,
+  onToggle,
+}: RecipeTagFiltersProps) {
   const { themed } = useAppTheme()
+  const tags = selectedOnly
+    ? RECIPE_TAG_KEYS.filter((tag) => selectedTags.has(tag))
+    : RECIPE_TAG_KEYS
 
   return (
     <View style={themed($tagChipContainer)}>
-      {RECIPE_TAG_KEYS.map((tag) => {
+      {tags.map((tag) => {
         const isSelected = selectedTags.has(tag)
         const chipColor = isSelected ? getRecipeTagChipColor(tag) : undefined
         return (
           <TouchableOpacity
             key={tag}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
             onPress={() => onToggle(tag)}
             style={[
               themed($tagChip),
